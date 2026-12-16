@@ -1,10 +1,11 @@
-import { toFillItem, type FillItem } from "@applypilot/core/dom";
+import { toFillItem, type FillItem, type FillResult } from "@applypilot/core/dom";
 import type { MapFieldsResponse, Profile } from "@applypilot/shared";
 import { api, getSettings, loadDocument } from "../lib/backend";
+import { byFrame, frameOf, idPrefixFor, mergeFrames, TOP_FRAME, type FrameExtract } from "../lib/frames";
 import { DEFAULT_SETTINGS, sessionKey, type ContentError, type ContentRequest, type ExtractResponse, type FillResponse, type FillSession, type WorkerRequest } from "../messages";
 
-async function send<T>(tabId: number, msg: ContentRequest): Promise<T> {
-  const res = (await chrome.tabs.sendMessage(tabId, msg)) as T | ContentError | undefined;
+async function send<T>(tabId: number, msg: ContentRequest, frameId = TOP_FRAME): Promise<T> {
+  const res = (await chrome.tabs.sendMessage(tabId, msg, { frameId })) as T | ContentError | undefined;
   if (!res) throw new Error("content script did not respond");
   if (typeof res === "object" && "error" in (res as object)) throw new Error((res as ContentError).error);
   return res as T;
@@ -17,15 +18,36 @@ async function setBadge(tabId: number, text: string, color: string, title: strin
 }
 
 /**
+ * Inject into every frame Chrome allows (top via activeTab; other origins only if the user granted them;
+ * frames without access are skipped by Chrome) and extract each one. Same-origin child frames answer
+ * "skip" because their parent's extraction already walks them.
+ */
+async function extractAllFrames(tabId: number): Promise<FrameExtract[]> {
+  const injected = await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ["content.js"] });
+  const frameIds = [...new Set(injected.map((r) => r.frameId))].sort((a, b) => a - b);
+  if (!frameIds.includes(TOP_FRAME)) frameIds.unshift(TOP_FRAME);
+  const answers = await Promise.all(
+    frameIds.map(async (frameId) => {
+      try {
+        const res = await send<ExtractResponse>(tabId, { type: "ap:extract", idPrefix: idPrefixFor(frameId) }, frameId);
+        return { ...res, frameId };
+      } catch (e) {
+        if (frameId === TOP_FRAME) throw e;
+        return null; // a frame that navigated away or never loaded
+      }
+    }),
+  );
+  return answers.filter((a): a is FrameExtract => a !== null);
+}
+
+/**
  * Extract → map (backend, local only) → fill high-confidence fields → highlight the rest.
  * Never submits: the content script only sets values and clicks radio/checkbox/option elements.
  */
 export async function runFill(tabId: number): Promise<FillSession> {
   const s = await getSettings();
   if (!s.token) throw new Error("set the backend token in ApplyPilot options first");
-  await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
-
-  const { fields, page } = await send<ExtractResponse>(tabId, { type: "ap:extract" });
+  const { fields, page, blockedOrigins } = mergeFrames(await extractAllFrames(tabId));
   const mapRes = (await (
     await api(s, "/map-fields", {
       method: "POST",
@@ -47,7 +69,15 @@ export async function runFill(tabId: number): Promise<FillSession> {
       if (file) items.push(toFillItem(field, p, file));
     } else items.push(toFillItem(field, p));
   }
-  const { results } = await send<FillResponse>(tabId, { type: "ap:fill", items });
+  const results: FillResult[] = [];
+  for (const [frameId, list] of byFrame(items, (i) => frameOf(byId.get(i.fieldId) ?? {}))) {
+    try {
+      results.push(...(await send<FillResponse>(tabId, { type: "ap:fill", items: list }, frameId)).results);
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : String(e);
+      results.push(...list.map((i) => ({ fieldId: i.fieldId, ok: false, reason })));
+    }
+  }
 
   const ok = new Set(results.filter((r) => r.ok).map((r) => r.fieldId));
   const entries = mapRes.proposals.map((p) => ({
@@ -55,10 +85,14 @@ export async function runFill(tabId: number): Promise<FillSession> {
     framePath: byId.get(p.fieldId)?.framePath ?? [],
     status: p.status === "fill" ? (ok.has(p.fieldId) ? "fill" : "review") : p.status,
   }));
-  await send(tabId, { type: "ap:highlight", entries });
+  for (const [frameId, list] of byFrame(entries, (e) => frameOf(byId.get(e.fieldId) ?? {}))) {
+    await send(tabId, { type: "ap:highlight", entries: list }, frameId).catch(() => {});
+  }
 
   const attention = entries.filter((e) => e.status !== "fill" && e.status !== "skipped").length;
-  await setBadge(tabId, attention ? String(attention) : "✓", attention ? "#d97706" : "#16a34a", `ApplyPilot: filled ${ok.size}, ${attention} need your review`);
+  const blockedNote = blockedOrigins.length ? `; part of the form is embedded from ${blockedOrigins.join(", ")}: allow it in the side panel` : "";
+  if (!fields.length && blockedOrigins.length) await setBadge(tabId, "?", "#2563eb", `ApplyPilot: the form is embedded from ${blockedOrigins.join(", ")}. Open the side panel to allow access.`);
+  else await setBadge(tabId, attention ? String(attention) : "✓", attention ? "#d97706" : "#16a34a", `ApplyPilot: filled ${ok.size}, ${attention} need your review${blockedNote}`);
 
   const session: FillSession = {
     tabId,
@@ -69,6 +103,7 @@ export async function runFill(tabId: number): Promise<FillSession> {
     results,
     warnings: mapRes.warnings ?? [],
     decisions: {},
+    ...(blockedOrigins.length ? { blockedOrigins } : {}),
     ...(mapRes.model ? { model: mapRes.model } : {}),
     ...(page.platform ? { platform: page.platform } : {}),
     page: { title: page.title, ...(page.jobDescription ? { jobDescription: page.jobDescription } : {}) },

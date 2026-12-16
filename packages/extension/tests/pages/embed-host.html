@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Senior Engineer at Acme Robotics</title></head>
+<body>
+  <!-- A company careers page that embeds the ATS application form from another origin (like Greenhouse's embed). -->
+  <main>
+    <h1>Senior Engineer</h1>
+    <div class="job-description">
+      <p>Acme Robotics builds warehouse robots. You will design TypeScript services, own observability for the fleet, and mentor engineers.</p>
+    </div>
+    <label for="newsletter_email">Get job alerts by email</label>
+    <input id="newsletter_email" type="email" name="newsletter_email">
+    <div id="grnhse_app"></div>
+  </main>
+  <script>
+    const q = new URLSearchParams(location.search);
+    for (const [key, id, h] of [["frame", "grnhse_iframe", 1400], ["captcha", "captcha_iframe", 120]]) {
+      const src = q.get(key);
+      if (!src) continue;
+      const f = document.createElement("iframe");
+      f.id = id;
+      f.src = src;
+      f.style.cssText = `width:100%;height:${h}px;border:0`;
+      document.getElementById("grnhse_app").appendChild(f);
+    }
+  </script>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import { grantedSites } from "../lib/frames";
 import { render, type ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { api, apiJson, assertLocalBackend, getSettings } from "../lib/backend";
@@ -208,6 +209,43 @@ function SettingsForm(props: { onStatus: (s: Status) => void; onSaved: () => voi
       <button id="save" onClick={save}>
         Save &amp; test connection
       </button>
+    </section>
+  );
+}
+
+/** Sites the user allowed for embedded application forms (optional host permissions); each can be revoked. */
+function AllowedSites() {
+  const [sites, setSites] = useState<string[]>([]);
+  const refresh = () => void chrome.permissions.getAll().then((p) => setSites(grantedSites(p.origins)));
+  useEffect(() => {
+    refresh();
+    chrome.permissions.onAdded.addListener(refresh);
+    chrome.permissions.onRemoved.addListener(refresh);
+    return () => {
+      chrome.permissions.onAdded.removeListener(refresh);
+      chrome.permissions.onRemoved.removeListener(refresh);
+    };
+  }, []);
+  return (
+    <section>
+      <h2>Embedded forms</h2>
+      <p class="hint">
+        Some companies embed the application form from another site (Greenhouse, Lever…). ApplyPilot asks before reading such a frame, one site at a time.
+      </p>
+      {sites.length ? (
+        <ul id="allowedSites">
+          {sites.map((o) => (
+            <li key={o}>
+              <code>{o}</code>{" "}
+              <button class="link" onClick={() => void chrome.permissions.remove({ origins: [o] }).then(refresh)}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="hint">No sites allowed yet.</p>
+      )}
     </section>
   );
 }
@@ -441,6 +479,7 @@ function App() {
       <h1>ApplyPilot</h1>
       <p class="hint">Everything stays on this computer: the extension only talks to your local backend.</p>
       <SettingsForm onStatus={setStatus} onSaved={() => setReloadKey((k) => k + 1)} />
+      <AllowedSites />
       <ProfileEditor reloadKey={reloadKey} onStatus={setStatus} />
       <div id="status" class={status ? (status.ok ? "ok" : "err") : ""} role="status">
         {status?.text}

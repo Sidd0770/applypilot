@@ -1,4 +1,4 @@
-import { clearHighlights, extractFields, fillFields, findFieldElements, highlightFields, pageInfo } from "@applypilot/core/dom";
+import { clearHighlights, embeddedFrames, extractFields, fillFields, findFieldElements, highlightFields, isCaptchaUrl, pageInfo } from "@applypilot/core/dom";
 import type { ContentRequest } from "../messages";
 
 declare global {
@@ -7,10 +7,34 @@ declare global {
   }
 }
 
+/** A child frame whose parent we can script is extracted (and filled) by the parent's walk. */
+function coveredByAncestor(): boolean {
+  if (window === window.top) return false;
+  try {
+    return !!window.parent.document;
+  } catch {
+    return false;
+  }
+}
+
+/** CAPTCHA frames are never read or touched, whatever the message. (A top-level page is never a CAPTCHA widget.) */
+const refused = window !== window.top && isCaptchaUrl(location.href);
+
 async function handle(msg: ContentRequest): Promise<unknown> {
+  if (refused) {
+    if (msg.type === "ap:extract") return { skip: true, fields: [], page: { url: location.href, title: "" }, embedded: [] };
+    throw new Error("ApplyPilot does not touch CAPTCHA frames");
+  }
   switch (msg.type) {
-    case "ap:extract":
-      return { fields: extractFields(document, { checkLayout: true }), page: pageInfo(document) };
+    case "ap:extract": {
+      const page = pageInfo(document);
+      if (coveredByAncestor()) return { skip: true, fields: [], page, embedded: [] };
+      return {
+        fields: extractFields(document, { checkLayout: true, idPrefix: msg.idPrefix ?? "f" }),
+        page,
+        embedded: embeddedFrames(document, { checkLayout: true }),
+      };
+    }
     case "ap:fill":
       return { results: await fillFields(document, msg.items) };
     case "ap:highlight":

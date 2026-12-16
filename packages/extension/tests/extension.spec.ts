@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium, expect, test, type BrowserContext, type Worker } from "@playwright/test";
+import { chromium, expect, test, type BrowserContext, type Frame, type Page, type Worker } from "@playwright/test";
 import { EXT_ROOT, installSafetySpy, persona, readControl, REPO_ROOT, safetyCounters, startStaticServer } from "./helpers";
 
 /**
@@ -58,7 +58,8 @@ test.beforeAll(async () => {
   const ext = join(EXT_ROOT, "dist");
   context = await chromium.launchPersistentContext("", {
     channel: "chromium", // new headless mode supports extensions
-    args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
+    // ats.test: a third origin the extension has no host permission for (embedded-form tests)
+    args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--host-resolver-rules=MAP ats.test 127.0.0.1"],
   });
   sw = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
   await sw.evaluate((settings) => chrome.storage.local.set({ settings }), { backendUrl, token, useLlm: false });
@@ -296,4 +297,82 @@ test("options: import a PDF resume into an empty profile, review, apply, save (r
   expect(profile.links.linkedin).toBeUndefined(); // unticked
   expect(profile.workAuth).toEqual({ authorizedToWork: {} });
   expect(profile.eeo).toEqual({});
+});
+
+// ---------------- Phase 6: application forms embedded from another origin ----------------
+
+/** the child frame of `page` loaded from `url` (waits for it to attach) */
+async function frameByUrl(page: Page, url: string): Promise<Frame> {
+  await expect.poll(() => page.frames().some((f) => f.url() === url)).toBe(true);
+  return page.frames().find((f) => f.url() === url)!;
+}
+
+/** fixture served from a different origin than the 127.0.0.1 host page */
+const otherOrigin = (host: string, path: string) => `http://${host}:${new URL(site.base).port}${path}`;
+
+test("embedded cross-origin form: filled inside the frame, CAPTCHA frame untouched, panel edits reach the frame", async () => {
+  const page = await context.newPage();
+  await installSafetySpy(page);
+  const frameSrc = otherOrigin("localhost", "/forms/greenhouse-basic.html"); // localhost is in host_permissions
+  const captchaSrc = otherOrigin("localhost", "/pages/recaptcha/anchor.html");
+  await page.goto(`${site.base}/pages/embed-host.html?tab=${++opened}&frame=${encodeURIComponent(frameSrc)}&captcha=${encodeURIComponent(captchaSrc)}`);
+  const form = await frameByUrl(page, frameSrc);
+  await form.waitForSelector("#first_name");
+  const captcha = await frameByUrl(page, captchaSrc);
+  await captcha.waitForSelector("#captcha_email");
+
+  const { session } = await fillTab(page.url());
+
+  expect(await readControl(form, "#first_name")).toBe("Jordan");
+  expect(await readControl(form, "#email")).toBe("jordan.rivera@example.com");
+  expect(await readControl(form, "#resume_file")).toMatch(/\.pdf$/); // stored resume attached (name depends on earlier tests)
+  await expect(form.locator("#first_name")).toHaveAttribute("data-applypilot-status", "fill");
+  // the host page's own field is extracted too (top frame); ids from different frames never collide
+  const hostId = await page.getAttribute("#newsletter_email", "data-applypilot-id");
+  expect(session.fields.find((f: { id: string }) => f.id === hostId)).toMatchObject({ label: "Get job alerts by email" });
+  const ids = session.fields.map((f: { id: string }) => f.id);
+  expect(new Set(ids).size).toBe(ids.length);
+  const frameIds = new Set(session.fields.map((f: { frameId?: number }) => f.frameId ?? 0));
+  expect(frameIds.size).toBe(2);
+  expect(session.blockedOrigins).toBeUndefined();
+  expect(session.page.jobDescription).toContain("warehouse robots");
+
+  // CAPTCHA frame: not extracted, not filled, not tagged
+  expect(await readControl(captcha, "#captcha_email")).toBe("");
+  expect(await captcha.getAttribute("#captcha_email", "data-applypilot-id")).toBeNull();
+
+  // panel: an answer typed for a field inside the frame is filled in that frame
+  const SALARY = "#job_application_answers_attributes_4_text_value";
+  const salaryId = await form.getAttribute(SALARY, "data-applypilot-id");
+  expect(salaryId).toMatch(/^f\d+-\d+$/);
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extId()}/sidepanel.html?tabId=${session.tabId}`);
+  const card = panel.locator(`li[data-field="${salaryId}"]`);
+  await card.getByRole("textbox").fill("$130,000");
+  await card.getByRole("button", { name: "Fill on page" }).click();
+  await expect(card).toHaveAttribute("data-group", "done");
+  expect(await readControl(form, SALARY)).toBe("$130,000");
+  await expect(form.locator(SALARY)).toHaveAttribute("data-applypilot-status", "fill");
+
+  for (const f of [page.mainFrame(), form]) expect(await safetyCounters(f)).toEqual({ submits: 0, buttonClicks: 0 });
+});
+
+test("embedded form from a site not allowed yet: nothing read there, panel asks for that one site", async () => {
+  const page = await context.newPage();
+  const frameSrc = otherOrigin("ats.test", "/forms/lever-basic.html");
+  await page.goto(`${site.base}/pages/embed-host.html?tab=${++opened}&frame=${encodeURIComponent(frameSrc)}`);
+  const form = await frameByUrl(page, frameSrc);
+  await form.waitForSelector("input[name=name]");
+
+  const { session, badge } = await fillTab(page.url());
+  expect(session.blockedOrigins).toEqual([`http://ats.test:${new URL(site.base).port}`]);
+  expect(session.fields.every((f: { frameId?: number }) => (f.frameId ?? 0) === 0)).toBe(true); // only the host page
+  expect(await readControl(form, "input[name=name]")).toBe("");
+  expect(await form.getAttribute("input[name=name]", "data-applypilot-id")).toBeNull();
+  expect(badge).toMatch(/^\d+$|^✓$/); // host page had a field, so the usual count
+
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extId()}/sidepanel.html?tabId=${session.tabId}`);
+  await expect(panel.getByRole("status")).toContainText("embedded from ats.test");
+  await expect(panel.getByRole("button", { name: /^Allow ats\.test:\d+ and fill$/ })).toBeVisible();
 });

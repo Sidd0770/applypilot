@@ -1,9 +1,10 @@
-import type { FillItem, FillResult, PageInfo } from "@applypilot/core/dom";
+import type { FillItem, FillResult } from "@applypilot/core/dom";
+import type { FrameExtract } from "./lib/frames";
 import type { ExtractedField, Proposal } from "@applypilot/shared";
 
 /** Messages from the service worker to the content script. */
 export type ContentRequest =
-  | { type: "ap:extract" }
+  | { type: "ap:extract"; idPrefix?: string }
   | { type: "ap:fill"; items: FillItem[] }
   | { type: "ap:highlight"; entries: { fieldId: string; framePath: number[]; status: string }[] }
   | { type: "ap:clear" }
@@ -12,10 +13,8 @@ export type ContentRequest =
 /** Messages from extension pages (side panel) to the service worker. */
 export type WorkerRequest = { type: "sw:run-fill"; tabId: number };
 
-export interface ExtractResponse {
-  fields: ExtractedField[];
-  page: PageInfo;
-}
+/** A frame's answer to ap:extract (the worker adds the frame id). */
+export type ExtractResponse = Omit<FrameExtract, "frameId">;
 
 export interface FillResponse {
   results: FillResult[];
@@ -62,6 +61,8 @@ export interface FillSession {
   page?: { title: string; jobDescription?: string };
   /** user decisions per fieldId, from the side panel */
   decisions: Record<string, Decision>;
+  /** origins of embedded (cross-origin) frames ApplyPilot has no permission for yet: the panel offers to allow them */
+  blockedOrigins?: string[];
   /** set once the application was logged */
   loggedAt?: string;
 }

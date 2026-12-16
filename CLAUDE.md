@@ -85,7 +85,21 @@ Data dir: `APPLYPILOT_DATA_DIR` (default `<repo>/.data`, gitignored).
   Passwords and consent boxes are never offered for filling. "Done: log this application" → POST /log with what was kept.
 - Options page = settings + profile editor (`options/profile-spec.ts` mirrors ProfileSchema; a test fails if they drift).
   `clean()` strips blanks before PUT /profile; zod 400s are shown per path.
-- Not yet handled: cross-origin iframes (e.g. Greenhouse embedded on a company site) — Phase 6.
+
+## Embedded forms (Phase 6)
+
+- Application forms embedded from another origin (Greenhouse embed, Lever, Ashby iframes on a company site) are handled
+  per Chrome frame: `executeScript({ allFrames: true })` injects into every frame Chrome allows (frames without access
+  are skipped silently, verified in E2E). Each frame extracts its own fields with an id prefix (`f12-3`; top keeps `f3`)
+  and the field carries `frameId`; fill / highlight / focus go to that frame (`sendMessage(..., { frameId })`).
+  Same-origin child frames answer `skip` (their parent's walk covers them). Logic in `extension/src/lib/frames.ts`.
+- Permissions: other sites are `optional_host_permissions` only. `embeddedFrames()` reports cross-origin iframes;
+  origins no injected frame covers become `session.blockedOrigins` → side panel asks for exactly those origins
+  (`chrome.permissions.request` in the click), then fills again. Options page lists allowed sites with Remove.
+- CAPTCHA frames: `isCaptchaUrl` (host + path only, never the query) → the content script refuses every message in
+  such a child frame; they are never reported as blocked either.
+- E2E uses `--host-resolver-rules=MAP ats.test 127.0.0.1` as an origin without permission; `localhost` (in
+  host_permissions for the backend) stands in for an allowed embed origin. The permission prompt itself is not automatable.
 
 ## Resume import + drafting (Phase 5)
 

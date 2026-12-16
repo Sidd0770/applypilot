@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from "vitest";
-import { extractFields, FIELD_ATTR } from "./extract";
+import { embeddedFrames, extractFields, FIELD_ATTR, isCaptchaUrl } from "./extract";
 
 function setup(html: string) {
   document.body.innerHTML = html;
@@ -122,5 +122,39 @@ describe("extractFields: shadow DOM, iframes, ids", () => {
     const again = extractFields(document);
     expect(again[0]!.id).toBe("f1");
     expect(again[0]!.section).toBe("Work Experience 2");
+  });
+});
+
+describe("extractFields: id prefix (fields from several frames)", () => {
+  it("uses the prefix and keeps ids stable on re-extraction", () => {
+    document.body.innerHTML = `<label for="a">Email</label><input id="a"><label for="b">Phone</label><input id="b">`;
+    const first = extractFields(document, { idPrefix: "f7-" });
+    expect(first.map((f) => f.id)).toEqual(["f7-1", "f7-2"]);
+    document.body.insertAdjacentHTML("beforeend", `<label for="c">City</label><input id="c">`);
+    expect(extractFields(document, { idPrefix: "f7-" }).map((f) => f.id)).toEqual(["f7-1", "f7-2", "f7-3"]);
+  });
+});
+
+describe("embeddedFrames", () => {
+  it("lists cross-origin http(s) iframes once, skipping CAPTCHA, same-origin and non-http frames", () => {
+    document.body.innerHTML = `
+      <iframe src="https://boards.greenhouse.io/embed/job_app?token=1"></iframe>
+      <iframe src="https://boards.greenhouse.io/embed/job_app?token=1"></iframe>
+      <iframe src="https://www.google.com/recaptcha/api2/anchor?k=x"></iframe>
+      <div class="h-captcha"><iframe src="https://newassets.hcaptcha.com/x"></iframe></div>
+      <iframe src="/same-origin.html"></iframe>
+      <iframe src="about:blank"></iframe>
+      <iframe srcdoc="<p>x</p>"></iframe>
+      <iframe src="https://jobs.lever.co/acme/123/apply"></iframe>`;
+    const frames = embeddedFrames(document);
+    expect(frames.map((f) => f.origin)).toEqual(["https://boards.greenhouse.io", "https://jobs.lever.co"]);
+    expect(frames[0]!.url).toBe("https://boards.greenhouse.io/embed/job_app?token=1");
+  });
+
+  it("recognises CAPTCHA frame URLs", () => {
+    expect(isCaptchaUrl("https://www.google.com/recaptcha/api2/anchor")).toBe(true);
+    expect(isCaptchaUrl("https://challenges.cloudflare.com/cdn-cgi/challenge-platform/turnstile")).toBe(true);
+    expect(isCaptchaUrl("https://boards.greenhouse.io/embed/job_app")).toBe(false);
+    expect(isCaptchaUrl("https://careers.acme.example/apply?ref=recaptcha-test")).toBe(false); // query strings do not count
   });
 });

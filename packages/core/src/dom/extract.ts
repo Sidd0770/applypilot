@@ -6,6 +6,8 @@ export interface ExtractOptions {
   /** in a real browser, also treat zero-size / display:none (computed) elements as hidden */
   checkLayout?: boolean;
   maxHelpText?: number;
+  /** prefix for data-applypilot-id values, so ids stay unique across frames extracted separately (default "f") */
+  idPrefix?: string;
 }
 
 type Root = Document | ShadowRoot;
@@ -215,15 +217,19 @@ function helpTextFor(el: Element, root: Root, max: number): string | undefined {
 
 class IdAllocator {
   private next = 1;
-  constructor(doc: Document) {
+  constructor(
+    doc: Document,
+    private readonly prefix: string,
+  ) {
+    const re = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\d+)$`);
     doc.querySelectorAll(`[${FIELD_ATTR}]`).forEach((n) => {
-      const m = /^f(\d+)$/.exec(n.getAttribute(FIELD_ATTR) ?? "");
+      const m = re.exec(n.getAttribute(FIELD_ATTR) ?? "");
       if (m) this.next = Math.max(this.next, Number(m[1]) + 1);
     });
   }
   idFor(els: Element[]): string {
     const existing = els[0]?.getAttribute(FIELD_ATTR);
-    const id = existing ?? `f${this.next++}`;
+    const id = existing ?? `${this.prefix}${this.next++}`;
     for (const e of els) e.setAttribute(FIELD_ATTR, id);
     return id;
   }
@@ -360,10 +366,76 @@ function walkRoot(root: Root, framePath: number[], inShadow: boolean, ctx: Ctx):
  */
 export function extractFields(doc: Document, options: ExtractOptions = {}): ExtractedField[] {
   const ctx: Ctx = {
-    opts: { checkLayout: options.checkLayout ?? false, maxHelpText: options.maxHelpText ?? 200 },
-    ids: new IdAllocator(doc),
+    opts: { checkLayout: options.checkLayout ?? false, maxHelpText: options.maxHelpText ?? 200, idPrefix: options.idPrefix ?? "f" },
+    ids: new IdAllocator(doc, options.idPrefix ?? "f"),
     out: [],
   };
   walkRoot(doc, [], false, ctx);
   return ctx.out;
+}
+
+/** A cross-origin iframe this document embeds: its fields can only be read by a script running inside it. */
+export interface EmbeddedFrame {
+  /** origin of the frame's src, e.g. https://boards.greenhouse.io */
+  origin: string;
+  url: string;
+}
+
+/**
+ * True for URLs of CAPTCHA widgets (reCAPTCHA, hCaptcha, Turnstile): never extracted, never filled.
+ * Only host and path count, so a page whose query string merely mentions "captcha" is not refused.
+ */
+export function isCaptchaUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return CAPTCHA_FRAME_RE.test(u.hostname + u.pathname);
+  } catch {
+    return CAPTCHA_FRAME_RE.test(url);
+  }
+}
+
+/**
+ * Cross-origin http(s) iframes in a document, its open shadow roots and its same-origin iframes.
+ * CAPTCHA frames are left out. With checkLayout, invisible or tiny frames (trackers, ads) are left out too.
+ */
+export function embeddedFrames(doc: Document, options: { checkLayout?: boolean; minSize?: number } = {}): EmbeddedFrame[] {
+  const out = new Map<string, EmbeddedFrame>();
+  const minSize = options.minSize ?? 60;
+  const visit = (root: Root, own: Document) => {
+    const ownOrigin = own.location?.origin;
+    for (const frame of Array.from(root.querySelectorAll("iframe"))) {
+      const src = frame.getAttribute("src") ?? "";
+      if (!src || isCaptcha(frame)) continue;
+      let url: URL;
+      try {
+        url = new URL(src, own.baseURI);
+      } catch {
+        continue;
+      }
+      if (isCaptchaUrl(url.href)) continue;
+      if (url.protocol !== "http:" && url.protocol !== "https:") continue;
+      if (url.origin === ownOrigin) {
+        let inner: Document | null = null;
+        try {
+          inner = (frame as HTMLIFrameElement).contentDocument;
+        } catch {
+          inner = null;
+        }
+        if (inner?.body) visit(inner, inner);
+        continue;
+      }
+      if (options.checkLayout) {
+        if (isHidden(frame, true)) continue;
+        const r = frame.getBoundingClientRect();
+        if (r.width < minSize || r.height < minSize) continue;
+      }
+      if (!out.has(url.href)) out.set(url.href, { origin: url.origin, url: url.href });
+    }
+    for (const host of Array.from(root.querySelectorAll("*"))) {
+      const sr = (host as Element & { shadowRoot: ShadowRoot | null }).shadowRoot;
+      if (sr && !isCaptcha(host)) visit(sr, own);
+    }
+  };
+  visit(doc, doc);
+  return [...out.values()];
 }

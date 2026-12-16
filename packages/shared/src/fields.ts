@@ -39,6 +39,8 @@ export const ExtractedFieldSchema = z.object({
   maxLength: z.number().int().positive().optional(),
   /** frame path: indices of same-origin iframes from the top document; [] = top */
   framePath: z.array(z.number().int()).default([]),
+  /** Chrome frame id of the document the field was extracted from (cross-origin iframes); absent = top frame */
+  frameId: z.number().int().nonnegative().optional(),
   inShadowDom: z.boolean().default(false),
   /** non-empty value already present on the page */
   currentValue: z.string().optional(),

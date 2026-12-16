@@ -2,6 +2,7 @@ import { render } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { DraftResponse, Profile } from "@applypilot/shared";
 import { api, apiJson, getSettings, loadDocument } from "../lib/backend";
+import { frameOf, originPattern } from "../lib/frames";
 import { sessionKey, type ContentRequest, type Decision, type FillSession, type WorkerRequest } from "../messages";
 import { canDraft, choices, counts, guessRole, decide, display, fillItemFor, GROUP_TITLE, grouped, handsOff, initialValue, logEntry, rowsOf, saveTarget, setPath, type Group, type Row, type SaveTarget } from "./model";
 
@@ -14,10 +15,10 @@ async function currentTabId(): Promise<number | undefined> {
   return tab?.id;
 }
 
-async function toContent<T>(tabId: number, msg: ContentRequest): Promise<T> {
+async function toContent<T>(tabId: number, msg: ContentRequest, frameId = 0): Promise<T> {
   let res: unknown;
   try {
-    res = await chrome.tabs.sendMessage(tabId, msg);
+    res = await chrome.tabs.sendMessage(tabId, msg, { frameId });
   } catch {
     throw new Error("Lost contact with the page (reloaded?). Press Alt+Shift+F on the page to fill it again.");
   }
@@ -31,6 +32,8 @@ async function saveDecision(tabId: number, fieldId: string, d: Decision): Promis
   if (!cur) return;
   await chrome.storage.session.set({ [key]: { ...cur, decisions: { ...cur.decisions, [fieldId]: d } } });
 }
+
+const hosts = (origins: string[]) => origins.map((o) => new URL(o).host).join(", ");
 
 const STATUS_COLOR: Record<string, string> = { fill: "#16a34a", review: "#d97706", missing: "#dc2626", draft: "#2563eb", skipped: "#9ca3af" };
 
@@ -113,14 +116,14 @@ function FieldCard(props: { row: Row; tabId: number; profile: Profile | null; pa
   const blocked = handsOff(f);
   const shown = row.decision ? display(f, row.decision.value, row.decision.values) : (p.display ?? display(f, p.value, p.values));
 
-  const focus = () => void toContent(tabId, { type: "ap:focus", fieldId: f.id, framePath: f.framePath }).catch((e: Error) => props.onError(e.message));
+  const focus = () => void toContent(tabId, { type: "ap:focus", fieldId: f.id, framePath: f.framePath }, frameOf(f)).catch((e: Error) => props.onError(e.message));
 
   async function fill() {
     setBusy(true);
     try {
       const d = decide(row, value, values);
       if (!d.value && !d.values?.length) throw new Error("Enter a value first, or choose Skip.");
-      const [res] = await toContent<{ results: { ok: boolean; reason?: string }[] }>(tabId, { type: "ap:fill", items: [fillItemFor(row, d)] }).then((r) => r.results);
+      const [res] = await toContent<{ results: { ok: boolean; reason?: string }[] }>(tabId, { type: "ap:fill", items: [fillItemFor(row, d)] }, frameOf(f)).then((r) => r.results);
       d.ok = !!res?.ok;
       if (!res?.ok) d.error = res?.reason ?? "the page did not accept the value";
       const target = saveTarget(row, d);
@@ -128,7 +131,7 @@ function FieldCard(props: { row: Row; tabId: number; profile: Profile | null; pa
         await keep(target);
         d.remembered = true;
       }
-      await toContent(tabId, { type: "ap:highlight", entries: [{ fieldId: f.id, framePath: f.framePath, status: d.ok ? "fill" : "review" }] });
+      await toContent(tabId, { type: "ap:highlight", entries: [{ fieldId: f.id, framePath: f.framePath, status: d.ok ? "fill" : "review" }] }, frameOf(f));
       await saveDecision(tabId, f.id, d);
     } catch (e) {
       props.onError((e as Error).message);
@@ -144,13 +147,14 @@ function FieldCard(props: { row: Row; tabId: number; profile: Profile | null; pa
       const s = await getSettings();
       const file = props.profile ? await loadDocument(s, props.profile, key) : undefined;
       if (!file) throw new Error("No stored document for this field: upload one in ApplyPilot options.");
-      const [res] = await toContent<{ results: { ok: boolean; reason?: string }[] }>(tabId, {
-        type: "ap:fill",
-        items: [{ fieldId: f.id, widget: "file", framePath: f.framePath, value: file.name, file }],
-      }).then((r) => r.results);
+      const [res] = await toContent<{ results: { ok: boolean; reason?: string }[] }>(
+        tabId,
+        { type: "ap:fill", items: [{ fieldId: f.id, widget: "file", framePath: f.framePath, value: file.name, file }] },
+        frameOf(f),
+      ).then((r) => r.results);
       const d: Decision = { action: "accepted", value: file.name, ok: !!res?.ok };
       if (!res?.ok) d.error = res?.reason ?? "upload was rejected";
-      await toContent(tabId, { type: "ap:highlight", entries: [{ fieldId: f.id, framePath: f.framePath, status: d.ok ? "fill" : "review" }] });
+      await toContent(tabId, { type: "ap:highlight", entries: [{ fieldId: f.id, framePath: f.framePath, status: d.ok ? "fill" : "review" }] }, frameOf(f));
       await saveDecision(tabId, f.id, d);
     } catch (e) {
       props.onError((e as Error).message);
@@ -161,7 +165,7 @@ function FieldCard(props: { row: Row; tabId: number; profile: Profile | null; pa
 
   async function skip() {
     await saveDecision(tabId, f.id, { action: "skipped", value: null, ok: false });
-    await toContent(tabId, { type: "ap:highlight", entries: [{ fieldId: f.id, framePath: f.framePath, status: "skipped" }] }).catch(() => {});
+    await toContent(tabId, { type: "ap:highlight", entries: [{ fieldId: f.id, framePath: f.framePath, status: "skipped" }] }, frameOf(f)).catch(() => {});
   }
 
   const status = row.group === "done" ? "fill" : row.group === "skipped" ? "skipped" : p.status === "fill" ? "review" : p.status;
@@ -289,6 +293,20 @@ function App() {
     setBusy(false);
   }
 
+  /** The form lives in a frame from another site: ask Chrome for that one site, then fill again. */
+  async function allowEmbedded(origins: string[]) {
+    setError("");
+    let granted = false;
+    try {
+      granted = await chrome.permissions.request({ origins: origins.map(originPattern) });
+    } catch (e) {
+      setError((e as Error).message);
+      return;
+    }
+    if (granted) await runFill();
+    else setError("Access was not granted, so the embedded form was not filled.");
+  }
+
   async function logApplication() {
     if (!session || tabId === undefined) return;
     try {
@@ -321,6 +339,17 @@ function App() {
         <p class="empty">Open a job application and press <kbd>Alt+Shift+F</kbd> (or click the toolbar icon). Fields are filled from your profile and listed here for review. Nothing is ever submitted.</p>
       ) : (
         <>
+          {!!session.blockedOrigins?.length && (
+            <div class="embedded" role="status">
+              <p>
+                {session.fields.length ? "Part of this form" : "This form"} is embedded from <b>{hosts(session.blockedOrigins)}</b>. ApplyPilot can read and fill it there
+                only if you allow that site. Nothing leaves your computer either way.
+              </p>
+              <button onClick={() => void allowEmbedded(session.blockedOrigins!)} disabled={busy}>
+                Allow {hosts(session.blockedOrigins)} and fill
+              </button>
+            </div>
+          )}
           <div class="summary">
             <span>{new URL(session.url).hostname}</span>
             <span class="chips">

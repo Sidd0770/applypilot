@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http";
 import { readFileSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Page } from "@playwright/test";
+import type { Frame, Page } from "@playwright/test";
 
 export const EXT_ROOT = fileURLToPath(new URL("../", import.meta.url));
 export const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -67,7 +67,7 @@ export async function installSafetySpy(page: Page): Promise<void> {
   });
 }
 
-export async function safetyCounters(page: Page): Promise<{ submits: number; buttonClicks: number }> {
+export async function safetyCounters(page: Page | Frame): Promise<{ submits: number; buttonClicks: number }> {
   return page.evaluate(() => {
     const w = window as unknown as { __submits: number; __buttonClicks: number };
     return { submits: w.__submits, buttonClicks: w.__buttonClicks };
@@ -96,7 +96,7 @@ export async function runPipelineInPage(page: Page, opts: { fillReview?: boolean
 }
 
 /** What the page currently shows for a control (value, chosen option label, checked labels, file name). */
-export async function readControl(page: Page, selector: string): Promise<string> {
+export async function readControl(page: Page | Frame, selector: string): Promise<string> {
   return page.evaluate((sel) => {
     const els = Array.from(document.querySelectorAll(sel)) as HTMLInputElement[];
     const el = els[0] as any;
