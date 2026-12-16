@@ -76,6 +76,13 @@ Data dir: `APPLYPILOT_DATA_DIR` (default `<repo>/.data`, gitignored).
   custom dropdowns: type → wait for `[role=option]` → `matchOption` → click option; resume via `DataTransfer`.
   Clicks are only allowed on radio/checkbox/option elements; never buttons, links, submit.
 - Import from `@applypilot/core/dom` and `@applypilot/shared/normalize` in browser code (keeps zod out: content.js ≈ 26 KB).
+- Review side panel (`src/panel/`, Preact, Phase 4): opens with the fill; groups fields (review / missing / open-ended / filled / skipped);
+  per field: edit → "Fill on page", Skip, ↗ scroll to it. Logic lives in `panel/model.ts` (unit-tested).
+  Hand-typed answers can be kept: plain profile keys (`WRITABLE` in model.ts: salary, phone, sponsorship yes/no…) are written
+  to the profile; questions without a profile field go to the answer bank. Derived keys (current employer, latest degree) are not.
+  Passwords and consent boxes are never offered for filling. "Done: log this application" → POST /log with what was kept.
+- Options page = settings + profile editor (`options/profile-spec.ts` mirrors ProfileSchema; a test fails if they drift).
+  `clean()` strips blanks before PUT /profile; zod 400s are shown per path.
 - Not yet handled: cross-origin iframes (e.g. Greenhouse embedded on a company site) — Phase 6.
 
 ## Conventions

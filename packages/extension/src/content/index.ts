@@ -1,4 +1,4 @@
-import { clearHighlights, extractFields, fillFields, highlightFields, pageInfo } from "@applypilot/core/dom";
+import { clearHighlights, extractFields, fillFields, findFieldElements, highlightFields, pageInfo } from "@applypilot/core/dom";
 import type { ContentRequest } from "../messages";
 
 declare global {
@@ -16,6 +16,15 @@ async function handle(msg: ContentRequest): Promise<unknown> {
     case "ap:highlight":
       highlightFields(document, msg.entries);
       return { ok: true };
+    case "ap:focus": {
+      const el = findFieldElements(document, msg.fieldId, msg.framePath)[0] as HTMLElement | undefined;
+      if (!el) throw new Error("that field is no longer on the page");
+      // file inputs and styled radios are often invisible: scroll to their visible container
+      const target = (el.offsetParent ? el : (el.closest("label, fieldset, div") as HTMLElement | null)) ?? el;
+      target.scrollIntoView({ block: "center", behavior: "smooth" });
+      el.focus({ preventScroll: true });
+      return { ok: true };
+    }
     case "ap:clear":
       clearHighlights(document);
       return { ok: true };

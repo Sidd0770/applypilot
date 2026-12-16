@@ -24,7 +24,7 @@ test("manifest requests no broad host access and no remote code", () => {
   expect(m.manifest_version).toBe(3);
   expect(m.host_permissions).toEqual(["http://127.0.0.1/*", "http://localhost/*"]);
   expect(JSON.stringify(m)).not.toMatch(/<all_urls>|\*:\/\/\*\//);
-  expect(m.permissions).toEqual(["activeTab", "scripting", "storage"]);
+  expect(m.permissions).toEqual(["activeTab", "scripting", "storage", "sidePanel"]);
   expect(m.content_scripts).toBeUndefined(); // injected only when the user asks
   expect(m.content_security_policy).toBeUndefined(); // default MV3 CSP: no remote/eval code
 });

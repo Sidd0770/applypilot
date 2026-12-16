@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@applypilot/core": "workspace:*",
-    "@applypilot/shared": "workspace:*"
+    "@applypilot/shared": "workspace:*",
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@applypilot/backend": "workspace:*",
