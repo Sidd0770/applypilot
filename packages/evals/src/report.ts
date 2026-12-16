@@ -22,12 +22,12 @@ export function renderReport(results: SystemResult[], meta: { date: string; fixt
   lines.push(`# ApplyPilot eval report`, ``, `- Date: ${meta.date}`, `- Fixtures: ${meta.fixtures}`, `- Systems: ${results.map((r) => r.system).join(", ")}`, ``);
   lines.push(`## Summary`, ``);
   lines.push(
-    `| System | Detection | Fill accuracy | Auto-fill precision (n) | Hallucination | Open-ended recall | Coverage | Needs review | Safety violations | Latency p50 / p95 |`,
-    `|---|---|---|---|---|---|---|---|---|---|`,
+    `| System | Detection | Fill accuracy | Auto-fill precision (n) | Hallucination | Open-ended recall | Coverage | Needs review | Safety violations | Latency p50 / p95 | LLM calls / form | Tokens / form |`,
+    `|---|---|---|---|---|---|---|---|---|---|---|---|`,
   );
   for (const { system, metrics: m } of results) {
     lines.push(
-      `| ${system} | ${pct(m.detectionRate)} | ${pct(m.fillAccuracy)} | ${pct(m.autoFillPrecision)} (${m.autoFilled}) | ${pct(m.hallucinationRate)} | ${pct(m.openEndedRecall)} | ${pct(m.coverage)} | ${pct(m.reviewFraction)} | ${m.safetyViolations} | ${ms(m.latencyP50)} / ${ms(m.latencyP95)} |`,
+      `| ${system} | ${pct(m.detectionRate)} | ${pct(m.fillAccuracy)} | ${pct(m.autoFillPrecision)} (${m.autoFilled}) | ${pct(m.hallucinationRate)} | ${pct(m.openEndedRecall)} | ${pct(m.coverage)} | ${pct(m.reviewFraction)} | ${m.safetyViolations} | ${ms(m.latencyP50)} / ${ms(m.latencyP95)} | ${m.llmCallsPerForm.toFixed(1)} | ${Math.round(m.tokensPerForm)} |`,
     );
   }
   lines.push(
@@ -41,6 +41,15 @@ export function renderReport(results: SystemResult[], meta: { date: string; fixt
     for (const run of r.runs) {
       const m = computeMetrics([run]);
       lines.push(`| ${run.fixture} | ${run.platform} | ${pct(m.detectionRate)} | ${pct(m.fillAccuracy)} | ${pct(m.hallucinationRate)} | ${ms(run.latencyMs)} |`);
+    }
+    const llmResults = r.runs.flatMap((run) => run.results).filter((x) => x.method === "llm");
+    if (llmResults.length) {
+      const c = (o: string) => llmResults.filter((x) => x.outcome === o).length;
+      const autoWrong = llmResults.filter((x) => x.status === "fill" && x.outcome !== "correct").length;
+      lines.push(
+        ``,
+        `**Fields resolved by the model:** ${llmResults.length} — correct ${c("correct")}, wrong ${c("wrong")}, hallucinated ${c("hallucinated")}, left empty ${c("missed") + c("abstained")}; wrong auto-fills: ${autoWrong}.`,
+      );
     }
     const failures = r.runs.flatMap((run) =>
       run.results

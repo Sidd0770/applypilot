@@ -57,6 +57,8 @@ export type MapFieldsRequest = z.input<typeof MapFieldsRequestSchema>;
 export const MapFieldsResponseSchema = z.object({
   proposals: z.array(ProposalSchema),
   stats: z.object({ total: z.number(), byStatus: z.record(z.string(), z.number()), ms: z.number() }),
+  model: z.string().optional(),
+  warnings: z.array(z.string()).default([]),
 });
 export type MapFieldsResponse = z.infer<typeof MapFieldsResponseSchema>;
 

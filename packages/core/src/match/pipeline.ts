@@ -19,6 +19,8 @@ export interface KeyChoice {
   fieldId: string;
   key: string | null;
   confidence: number;
+  /** why no key was chosen (NONE, invalid key, model error) */
+  note?: string;
 }
 
 /** Maps unresolved fields to profile keys. Implemented with a local LLM in Phase 2. */
@@ -186,7 +188,7 @@ export async function mapFields(fields: ExtractedField[], profile: Profile, opts
           field.id,
           proposalFromKey(field, profile, { key: c.key, confidence: c.confidence, method: opts.mapperMethod ?? "llm", reason: "model selected key" }, threshold),
         );
-      } else out.set(field.id, unresolved(field, c ? "model chose NONE" : "no rule matched"));
+      } else out.set(field.id, unresolved(field, c ? (c.note ?? (c.key ? `unknown key ${c.key}` : "model chose NONE")) : "no rule matched"));
     }
   } else {
     for (const field of leftovers) out.set(field.id, unresolved(field, "no rule matched"));

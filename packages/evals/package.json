@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@applypilot/backend": "workspace:*",
     "@applypilot/core": "workspace:*",
     "@applypilot/shared": "workspace:*",
     "happy-dom": "^21.0.4",

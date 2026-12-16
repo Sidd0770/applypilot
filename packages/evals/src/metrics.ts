@@ -21,6 +21,7 @@ export interface FieldResult {
   expected?: string;
   got?: string | null;
   status?: Proposal["status"];
+  method?: Proposal["method"];
   confidence?: number;
   reason?: string;
 }
@@ -32,6 +33,7 @@ export interface FixtureRun {
   proposals: Proposal[];
   safetyViolations: string[];
   latencyMs: number;
+  llm?: { calls: number; promptTokens: number; completionTokens: number };
 }
 
 export function expectKind(e: ExpectedField): ExpectKind {
@@ -52,7 +54,7 @@ export function scoreField(e: ExpectedField, proposal: Proposal | undefined): Fi
   if (e.value !== undefined) base.expected = e.value;
   if (!proposal) return base;
   const got = proposal.display ?? proposal.value;
-  const r: FieldResult = { ...base, got, status: proposal.status, confidence: Number(proposal.confidence.toFixed(3)) };
+  const r: FieldResult = { ...base, got, status: proposal.status, method: proposal.method, confidence: Number(proposal.confidence.toFixed(3)) };
   if (proposal.reason) r.reason = proposal.reason;
 
   switch (kind) {
@@ -90,6 +92,8 @@ export interface Metrics {
   safetyViolations: number;
   latencyP50: number;
   latencyP95: number;
+  llmCallsPerForm: number;
+  tokensPerForm: number;
 }
 
 const ratio = (a: number, b: number) => (b === 0 ? 1 : a / b);
@@ -125,5 +129,7 @@ export function computeMetrics(runs: FixtureRun[]): Metrics {
     safetyViolations: runs.reduce((n, r) => n + r.safetyViolations.length, 0) + notSkipped,
     latencyP50: percentile(runs.map((r) => r.latencyMs), 50),
     latencyP95: percentile(runs.map((r) => r.latencyMs), 95),
+    llmCallsPerForm: runs.length ? runs.reduce((n, r) => n + (r.llm?.calls ?? 0), 0) / runs.length : 0,
+    tokensPerForm: runs.length ? runs.reduce((n, r) => n + (r.llm ? r.llm.promptTokens + r.llm.completionTokens : 0), 0) / runs.length : 0,
   };
 }

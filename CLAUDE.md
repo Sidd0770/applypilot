@@ -44,11 +44,26 @@ Portfolio project for Applied AI / AI Engineer roles — code quality, tests and
 pnpm install
 pnpm test               # all vitest suites
 pnpm typecheck          # tsc in every package
-pnpm eval               # run evals (rule-only baseline for now) → packages/evals/reports/
+pnpm eval               # rule-only baseline → packages/evals/reports/latest.md
+pnpm eval --systems "rules,ollama:qwen3:4b,ollama:qwen3:4b+noverify"   # model benchmark (needs `ollama serve`)
 pnpm dev:backend        # backend on http://127.0.0.1:4317 (token printed on first start, stored in .data/)
 ```
 
 Data dir: `APPLYPILOT_DATA_DIR` (default `<repo>/.data`, gitignored).
+
+## Model layer (Phase 2)
+
+- `packages/backend/src/llm/`: `LLMProvider` / `Embedder` interfaces, Ollama adapter, `createLlmKeyMapper`.
+- Mapper: nomic-embed-text ranks the top-k profile keys per field → LLM picks one per field from a per-field
+  JSON-schema **enum** (+ `NONE`) → **verify pass** shows the model the actual value/option and asks yes/no.
+  Values are always read from the profile afterwards.
+- LLM confidence is scaled by 0.84 → model picks are always `review`, never auto-filled (uncalibrated; small eval set).
+- Embeddings run on CPU (`num_gpu: 0`) so the 4 GB GPU keeps the LLM loaded (swapping cost ~40 s/form).
+- Privacy guards: Ollama URL must be loopback; Ollama **cloud** models (`*-cloud`, or `remote_host` in `/api/tags`)
+  are refused, because the local server proxies them to ollama.com.
+- Installed models: qwen3:4b (default, `APPLYPILOT_MODEL`), llama3.2:3b, phi4-mini, nomic-embed-text.
+  gemma3:4b needs a newer Ollama than 0.17.1.
+- GPU inference is not bit-exact even at temperature 0 + fixed seed: expect ±1 field run-to-run.
 
 ## Conventions
 

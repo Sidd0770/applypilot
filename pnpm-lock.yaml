@@ -54,6 +54,9 @@ importers:
 
   packages/evals:
     dependencies:
+      '@applypilot/backend':
+        specifier: workspace:*
+        version: link:../backend
       '@applypilot/core':
         specifier: workspace:*
         version: link:../core

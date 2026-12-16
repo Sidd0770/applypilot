@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { performance } from "node:perf_hooks";
-import { mapFields } from "@applypilot/core";
+import { mapFields, type KeyMapper, type PipelineOptions } from "@applypilot/core";
 import { AnswerBankEntrySchema, MapFieldsRequestSchema, type MapFieldsResponse } from "@applypilot/shared";
 import Fastify, { type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
@@ -11,6 +11,8 @@ export interface ServerDeps {
   db: DB;
   token: string;
   logger?: boolean;
+  /** returns a key mapper backed by a local model, or undefined when no model is configured */
+  getMapper?: (model?: string) => { mapper: KeyMapper; model: string } | undefined;
 }
 
 /** Only the extension may call us from a browser context; plain local tools (no Origin) are allowed with the token. */
@@ -23,7 +25,7 @@ function tokenOk(given: string | string[] | undefined, expected: string): boolea
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function buildServer({ db, token, logger = false }: ServerDeps): FastifyInstance {
+export function buildServer({ db, token, logger = false, getMapper }: ServerDeps): FastifyInstance {
   const app = Fastify({ logger, bodyLimit: 2 * 1024 * 1024 });
   const profiles = new ProfileStore(db);
   const logs = new LogStore(db);
@@ -72,11 +74,23 @@ export function buildServer({ db, token, logger = false }: ServerDeps): FastifyI
     const profile = profiles.get();
     if (!profile) return reply.code(409).send({ error: "create a profile first" });
     const t0 = performance.now();
-    const opts = body.options.autoFillThreshold === undefined ? {} : { autoFillThreshold: body.options.autoFillThreshold };
-    const proposals = await mapFields(body.fields, profile, opts); // LLM stage is wired in Phase 2
+    const warnings: string[] = [];
+    const opts: PipelineOptions = {};
+    if (body.options.autoFillThreshold !== undefined) opts.autoFillThreshold = body.options.autoFillThreshold;
+    let model: string | undefined;
+    if (body.options.useLlm) {
+      const m = getMapper?.(body.options.model);
+      if (m) {
+        opts.mapper = m.mapper;
+        model = m.model;
+      } else warnings.push("no local model configured: rules only");
+    }
+    const proposals = await mapFields(body.fields, profile, opts);
+    if (proposals.some((p) => p.reason?.startsWith("model error"))) warnings.push("local model failed for some fields (is Ollama running?)");
     const byStatus: Record<string, number> = {};
     for (const p of proposals) byStatus[p.status] = (byStatus[p.status] ?? 0) + 1;
-    const res: MapFieldsResponse = { proposals, stats: { total: proposals.length, byStatus, ms: performance.now() - t0 } };
+    const res: MapFieldsResponse = { proposals, stats: { total: proposals.length, byStatus, ms: performance.now() - t0 }, warnings };
+    if (model) res.model = model;
     return res;
   });
 

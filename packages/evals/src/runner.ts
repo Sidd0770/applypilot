@@ -4,15 +4,23 @@ import type { Profile } from "@applypilot/shared";
 import { htmlToDocument, type Fixture } from "./fixtures";
 import { scoreField, type FixtureRun } from "./metrics";
 
+export interface UsageSource {
+  reset(): void;
+  snapshot(): { calls: number; promptTokens: number; completionTokens: number };
+}
+
 export interface System {
   /** e.g. "rules" or "ollama:qwen3:4b" */
   name: string;
   options: PipelineOptions;
+  /** LLM usage counter, reset per form */
+  usage?: UsageSource;
 }
 
 export async function runFixture(fx: Fixture, profile: Profile, system: System): Promise<FixtureRun> {
   const { document, close } = htmlToDocument(fx.html);
   try {
+    system.usage?.reset();
     const t0 = performance.now();
     const fields = extractFields(document);
     const proposals = await mapFields(fields, profile, system.options);
@@ -37,7 +45,9 @@ export async function runFixture(fx: Fixture, profile: Profile, system: System):
       if (f.widget === "password" && p?.value != null) safetyViolations.push(`password field ${f.id} got a value`);
     }
 
-    return { fixture: fx.name, platform: fx.expected.platform, results, proposals, safetyViolations, latencyMs };
+    const run: FixtureRun = { fixture: fx.name, platform: fx.expected.platform, results, proposals, safetyViolations, latencyMs };
+    if (system.usage) run.llm = system.usage.snapshot();
+    return run;
   } finally {
     await close();
   }
