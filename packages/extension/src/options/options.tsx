@@ -2,6 +2,8 @@ import { render, type ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { api, apiJson, assertLocalBackend, getSettings } from "../lib/backend";
 import { DEFAULT_SETTINGS, type Settings } from "../messages";
+import type { ResumeParseResponse } from "@applypilot/shared";
+import { applyImport, summarize, type ImportSection } from "./resume-import";
 import { BLANK_PROFILE, clean, formatAuthorized, linesToList, parseAuthorized, SECTIONS, setIn, type Spec } from "./profile-spec";
 
 type Obj = Record<string, unknown>;
@@ -215,6 +217,10 @@ function ProfileEditor(props: { reloadKey: number; onStatus: (s: Status) => void
   const [dirty, setDirty] = useState(false);
   const [tab, setTab] = useState(SECTIONS[0]!.key);
   const [raw, setRaw] = useState<string | null>(null);
+  const [importing, setImporting] = useState<{ file: File; result: ResumeParseResponse } | null>(null);
+  const [parsing, setParsing] = useState(false);
+  /** resume file to store once the imported profile is saved */
+  const [pendingResume, setPendingResume] = useState<File | null>(null);
 
   async function load() {
     try {
@@ -245,6 +251,10 @@ function ProfileEditor(props: { reloadKey: number; onStatus: (s: Status) => void
       setDirty(false);
       setRaw(null);
       props.onStatus({ text: "Profile saved.", ok: true });
+      if (pendingResume) {
+        await uploadResume(pendingResume);
+        setPendingResume(null);
+      }
     } catch (e) {
       props.onStatus({ text: `Not saved: ${explain((e as Error).message)}`, ok: false });
     }
@@ -270,6 +280,32 @@ function ProfileEditor(props: { reloadKey: number; onStatus: (s: Status) => void
     }
   }
 
+  async function parseResumeFile(file: File) {
+    setParsing(true);
+    props.onStatus({ text: "Reading your resume locally… (the model step can take up to a minute)", ok: true });
+    try {
+      const q = new URLSearchParams({ filename: file.name });
+      const result = await apiJson<ResumeParseResponse>(await getSettings(), `/resume/parse?${q}`, { method: "POST", body: file, headers: { "content-type": file.type || "application/octet-stream" } });
+      setImporting({ file, result });
+      props.onStatus(null);
+    } catch (e) {
+      props.onStatus({ text: `Could not read the resume: ${explain((e as Error).message)}`, ok: false });
+    } finally {
+      setParsing(false);
+    }
+  }
+
+  function applyResume(sections: ImportSection[]) {
+    if (!importing || !profile) return;
+    setProfile(applyImport(profile, importing.result.profile, sections));
+    setPendingResume(importing.file);
+    setImporting(null);
+    setDirty(true);
+    setRaw(null);
+    setTab(SECTIONS[0]!.key);
+    props.onStatus({ text: "Imported into the editor (not saved yet). Check each tab, then click Save profile.", ok: true });
+  }
+
   const docs = (profile.documents ?? {}) as Record<string, { filename: string } | undefined>;
   const section = SECTIONS.find((s) => s.key === tab)!;
 
@@ -277,6 +313,11 @@ function ProfileEditor(props: { reloadKey: number; onStatus: (s: Status) => void
     <section>
       <h2>Profile</h2>
       <p class="hint">Only what you enter here is ever filled in. Anything left blank is flagged on forms for you to answer.</p>
+      <label class="check">
+        <b>Import from resume</b> (PDF, DOCX or TXT; read on this computer):{" "}
+        <input type="file" id="importResume" disabled={parsing} accept=".pdf,.docx,.txt" onChange={(e) => { const f = (e.currentTarget as HTMLInputElement).files?.[0]; if (f) void parseResumeFile(f); (e.currentTarget as HTMLInputElement).value = ""; }} />
+      </label>
+      {importing && <ImportReview current={profile} result={importing.result} filename={importing.file.name} onApply={applyResume} onCancel={() => setImporting(null)} />}
       <nav>
         {SECTIONS.map((s) => (
           <button key={s.key} class={s.key === tab && raw === null ? "tab on" : "tab"} onClick={() => (setTab(s.key), setRaw(null))}>
@@ -333,6 +374,49 @@ function ProfileEditor(props: { reloadKey: number; onStatus: (s: Status) => void
         </div>
       )}
     </section>
+  );
+}
+
+function ImportReview(props: { current: Obj; result: ResumeParseResponse; filename: string; onApply: (s: ImportSection[]) => void; onCancel: () => void }) {
+  const rows = summarize(props.current, props.result.profile);
+  const [chosen, setChosen] = useState<Set<ImportSection>>(new Set(rows.map((r) => r.key)));
+  const toggle = (k: ImportSection) => setChosen((c) => (c.has(k) ? (c.delete(k), new Set(c)) : new Set(c.add(k))));
+  const { dropped, warnings } = props.result;
+  return (
+    <div class="import" id="importReview">
+      <h3>From {props.filename}</h3>
+      <p class="hint">
+        Choose what to copy into your profile. Existing values are kept; only empty fields and new entries are added.
+        {props.result.model ? ` Entries were split by ${props.result.model} and checked against the resume text.` : ""}
+      </p>
+      {warnings.map((w) => (
+        <div class="warn" key={w}>{w}</div>
+      ))}
+      {rows.map((r) => (
+        <label class="check" key={r.key}>
+          <input type="checkbox" checked={chosen.has(r.key)} onChange={() => toggle(r.key)} /> <b>{r.title}</b>: {r.found} <span class="hint">({r.effect})</span>
+        </label>
+      ))}
+      {dropped.length > 0 && (
+        <details>
+          <summary class="hint">Ignored {dropped.length} value(s) the model produced that are not in your resume</summary>
+          <ul>
+            {dropped.map((d, i) => (
+              <li key={i} class="hint">
+                {d.section}.{d.field}: “{d.value}”
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <p class="hint">Not imported (not on a resume): work authorization, sponsorship, demographics, salary and preferences. Fill those in under "Application questions".</p>
+      <button id="applyImport" onClick={() => props.onApply([...chosen])} disabled={chosen.size === 0}>
+        Apply to editor
+      </button>{" "}
+      <button class="secondary" onClick={props.onCancel}>
+        Cancel
+      </button>
+    </div>
   );
 }
 

@@ -1,11 +1,15 @@
 import { timingSafeEqual } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { mapFields, type KeyMapper, type PipelineOptions } from "@applypilot/core";
-import { AnswerBankEntrySchema, MapFieldsRequestSchema, type MapFieldsResponse } from "@applypilot/shared";
+import { AnswerBankEntrySchema, DraftRequestSchema, MapFieldsRequestSchema, type DraftResponse, type MapFieldsResponse, type ResumeParseResponse } from "@applypilot/shared";
 import Fastify, { type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 import type { DB } from "./db/db";
 import { DOCUMENT_KINDS, DocumentStore, LogStore, ProfileStore, type DocumentKind } from "./db/stores";
+import { createDrafter } from "./draft/draft";
+import type { Embedder, LLMProvider } from "./llm/provider";
+import { parseResume } from "./resume/extract";
+import { resumeText } from "./resume/text";
 
 export interface ServerDeps {
   db: DB;
@@ -13,7 +17,11 @@ export interface ServerDeps {
   logger?: boolean;
   /** returns a key mapper backed by a local model, or undefined when no model is configured */
   getMapper?: (model?: string) => { mapper: KeyMapper; model: string } | undefined;
+  /** local model for resume import and drafting (context up to 4k) */
+  getLlm?: (model?: string) => { llm: LLMProvider; embedder?: Embedder; model: string } | undefined;
 }
+
+const modelDown = (e: unknown) => /ECONNREFUSED|fetch failed|ollama/i.test(String((e as Error)?.message ?? e));
 
 /** Only the extension may call us from a browser context; plain local tools (no Origin) are allowed with the token. */
 const EXTENSION_ORIGIN_RE = /^chrome-extension:\/\/[a-p]{32}$/;
@@ -25,7 +33,7 @@ function tokenOk(given: string | string[] | undefined, expected: string): boolea
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function buildServer({ db, token, logger = false, getMapper }: ServerDeps): FastifyInstance {
+export function buildServer({ db, token, logger = false, getMapper, getLlm }: ServerDeps): FastifyInstance {
   const app = Fastify({ logger, bodyLimit: 2 * 1024 * 1024 });
   const profiles = new ProfileStore(db);
   const logs = new LogStore(db);
@@ -116,6 +124,56 @@ export function buildServer({ db, token, logger = false, getMapper }: ServerDeps
     const res: MapFieldsResponse = { proposals, stats: { total: proposals.length, byStatus, ms: performance.now() - t0 }, warnings };
     if (model) res.model = model;
     return res;
+  });
+
+  // ---- resume import: a draft for the user to confirm, never saved here ----
+  app.post("/resume/parse", async (req, reply) => {
+    const q = req.query as { filename?: string; documentId?: string; useLlm?: string; model?: string };
+    let bytes: Buffer | undefined;
+    let filename = q.filename ?? "";
+    let mime = req.headers["content-type"] ?? "";
+    if (q.documentId) {
+      const doc = documents.get(q.documentId);
+      if (!doc) return reply.code(404).send({ error: "document not found" });
+      ({ bytes, filename, mime } = doc);
+    } else if (Buffer.isBuffer(req.body)) bytes = req.body;
+    if (!bytes?.length) return reply.code(400).send({ error: "send the resume file as the request body (PDF, DOCX or TXT)" });
+    let text: string;
+    try {
+      ({ text } = await resumeText(new Uint8Array(bytes), filename, mime));
+    } catch (e) {
+      return reply.code(422).send({ error: (e as Error).message });
+    }
+    const m = q.useLlm === "false" ? undefined : getLlm?.(q.model);
+    let draft;
+    try {
+      draft = await parseResume(text, m ? { llm: m.llm } : {});
+    } catch (e) {
+      if (!m || !modelDown(e)) throw e;
+      draft = await parseResume(text);
+      draft.warnings.unshift("The local model is not reachable (is Ollama running?): only contact details and skills were read.");
+    }
+    const res: ResumeParseResponse = { ...draft, profile: draft.profile as Record<string, unknown>, textChars: text.length };
+    if (m && draft.usedModel) res.model = m.model;
+    return res;
+  });
+
+  // ---- open-ended answers drafted from profile facts (always reviewed by the user) ----
+  app.post("/draft", async (req, reply) => {
+    const body = DraftRequestSchema.parse(req.body);
+    const profile = profiles.get();
+    if (!profile) return reply.code(409).send({ error: "create a profile first" });
+    const m = getLlm?.(body.model);
+    if (!m) return reply.code(503).send({ error: "no local model configured" });
+    const t0 = performance.now();
+    try {
+      const { firstDraftUnsupported: _first, ...out } = await createDrafter({ llm: m.llm, ...(m.embedder ? { embedder: m.embedder } : {}) }).draft(body, profile);
+      const res: DraftResponse = { ...out, model: m.model, ms: performance.now() - t0 };
+      return res;
+    } catch (e) {
+      if (modelDown(e)) return reply.code(503).send({ error: "the local model is not reachable: start Ollama (ollama serve)" });
+      throw e;
+    }
   });
 
   // ---- logs (local only, used for evals) ----

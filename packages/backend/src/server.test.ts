@@ -138,3 +138,56 @@ describe("/documents", () => {
     expect((await app.inject({ method: "POST", url: "/documents?kind=resume", headers: h, payload: Buffer.from("x") })).statusCode).toBe(400);
   });
 });
+
+describe("/resume/parse and /draft", () => {
+  const pdf = readFileSync(new URL("../../../fixtures/profiles/test-persona-resume.pdf", import.meta.url));
+  const fakeLlm = (answer: unknown, fail = false) => ({
+    name: "fake",
+    async generateJson() {
+      if (fail) throw new Error("fetch failed (ECONNREFUSED 127.0.0.1:11434)");
+      return { json: answer, usage: { promptTokens: 1, completionTokens: 1, ms: 1 } };
+    },
+  });
+  const withLlm = (answer: unknown, fail = false) => {
+    void app.close();
+    app = buildServer({ db, token: TOKEN, getLlm: () => ({ llm: fakeLlm(answer, fail), model: "fake:1b" }) });
+  };
+
+  it("parses an uploaded PDF into a draft without saving anything", async () => {
+    withLlm({ entries: [] });
+    const r = await app.inject({ method: "POST", url: "/resume/parse?filename=cv.pdf", headers: { ...auth, "content-type": "application/pdf" }, payload: pdf });
+    expect(r.statusCode).toBe(200);
+    const body = r.json();
+    expect(body.profile.identity).toMatchObject({ firstName: "Jordan", lastName: "Rivera" });
+    expect(body.profile.contact.email).toBe("jordan.rivera@example.com");
+    expect(body.usedModel).toBe(true);
+    expect(body.model).toBe("fake:1b");
+    expect((await app.inject({ method: "GET", url: "/profile", headers: auth })).statusCode).toBe(404);
+  });
+
+  it("falls back to the deterministic parts when the model is down, and rejects bad input", async () => {
+    withLlm(null, true);
+    const r = await app.inject({ method: "POST", url: "/resume/parse?filename=cv.pdf", headers: { ...auth, "content-type": "application/pdf" }, payload: pdf });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().usedModel).toBe(false);
+    expect(r.json().warnings[0]).toMatch(/not reachable/);
+    const empty = await app.inject({ method: "POST", url: "/resume/parse", headers: { ...auth, "content-type": "text/plain" }, payload: "hi" });
+    expect(empty.statusCode).toBe(422);
+  });
+
+  it("drafts from the stored profile; needs a profile and a model", async () => {
+    const ask = () => app.inject({ method: "POST", url: "/draft", headers: auth, payload: { question: "Why do you want this role?", company: "Acme" } });
+    expect((await ask()).statusCode).toBe(409); // no profile yet
+    await app.inject({ method: "PUT", url: "/profile", headers: auth, payload: persona });
+    expect((await ask()).statusCode).toBe(503); // no model configured
+    withLlm({ answer: "At Lumen Analytics I cut ticket handling time by 18%." });
+    const r = await ask();
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ answer: "At Lumen Analytics I cut ticket handling time by 18%.", unsupported: [], model: "fake:1b" });
+    expect(r.json().sources.length).toBeGreaterThan(0);
+    // nothing was written to the profile
+    expect((await app.inject({ method: "GET", url: "/profile", headers: auth })).json().answerBank).toEqual(persona.answerBank);
+    withLlm(null, true);
+    expect((await ask()).statusCode).toBe(503); // model unreachable
+  });
+});

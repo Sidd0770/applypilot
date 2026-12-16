@@ -3,3 +3,7 @@ export * from "./db/db";
 export * from "./db/stores";
 export * from "./server";
 export * from "./llm";
+export * from "./resume/text";
+export * from "./resume/sections";
+export * from "./resume/extract";
+export * from "./draft/draft";

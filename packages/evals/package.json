@@ -9,7 +9,9 @@
   "scripts": {
     "eval": "tsx src/run.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "eval:resume": "tsx src/resume-only/run.ts"
+    "eval:resume": "tsx src/resume-only/run.ts",
+    "eval:import": "tsx src/phase5/run-import.ts",
+    "eval:draft": "tsx src/phase5/run-draft.ts"
   },
   "dependencies": {
     "@applypilot/backend": "workspace:*",

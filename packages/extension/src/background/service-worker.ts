@@ -71,6 +71,7 @@ export async function runFill(tabId: number): Promise<FillSession> {
     decisions: {},
     ...(mapRes.model ? { model: mapRes.model } : {}),
     ...(page.platform ? { platform: page.platform } : {}),
+    page: { title: page.title, ...(page.jobDescription ? { jobDescription: page.jobDescription } : {}) },
   };
   await chrome.storage.session.set({ [sessionKey(tabId)]: session });
   return session;

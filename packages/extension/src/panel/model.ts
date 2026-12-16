@@ -185,3 +185,19 @@ export function counts(rows: Row[]): Record<Group, number> {
   for (const r of rows) c[r.group]++;
   return c;
 }
+
+/** Role and company from typical application page titles ("Job Application for ML Engineer at Acme"). */
+export function guessRole(title: string | undefined): { jobTitle?: string; company?: string } {
+  if (!title) return {};
+  const t = title.replace(/\s+/g, " ").trim();
+  const m = /(?:application for|apply for|apply to)?\s*(.+?)\s+at\s+(.+?)(?:\s*[|–—-].*)?$/i.exec(t.replace(/^job application for /i, ""));
+  if (m && m[1]!.length <= 80 && m[2]!.length <= 60) return { jobTitle: m[1]!.trim(), company: m[2]!.trim() };
+  return {};
+}
+
+/** Open-ended fields get a "draft" button: drafts, and long free-text questions the profile could not answer. */
+export function canDraft(row: Row): boolean {
+  if (handsOff(row.field)) return false;
+  if (row.proposal.status === "draft") return true;
+  return row.field.widget === "textarea" && row.proposal.status === "missing" && row.proposal.source === null;
+}

@@ -1,9 +1,9 @@
 import { render } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
-import type { Profile } from "@applypilot/shared";
+import type { DraftResponse, Profile } from "@applypilot/shared";
 import { api, apiJson, getSettings, loadDocument } from "../lib/backend";
 import { sessionKey, type ContentRequest, type Decision, type FillSession, type WorkerRequest } from "../messages";
-import { choices, counts, decide, display, fillItemFor, GROUP_TITLE, grouped, handsOff, initialValue, logEntry, rowsOf, saveTarget, setPath, type Group, type Row, type SaveTarget } from "./model";
+import { canDraft, choices, counts, guessRole, decide, display, fillItemFor, GROUP_TITLE, grouped, handsOff, initialValue, logEntry, rowsOf, saveTarget, setPath, type Group, type Row, type SaveTarget } from "./model";
 
 // ---------------- chrome plumbing ----------------
 
@@ -77,7 +77,7 @@ async function keep(t: SaveTarget): Promise<void> {
   await api(s, "/profile", { method: "PUT", body: JSON.stringify(setPath(profile, t.key, t.value)) });
 }
 
-function FieldCard(props: { row: Row; tabId: number; profile: Profile | null; onError: (m: string) => void }) {
+function FieldCard(props: { row: Row; tabId: number; profile: Profile | null; page: FillSession["page"]; onError: (m: string) => void }) {
   const { row, tabId } = props;
   const f = row.field;
   const p = row.proposal;
@@ -87,6 +87,29 @@ function FieldCard(props: { row: Row; tabId: number; profile: Profile | null; on
   const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(row.group !== "done" && row.group !== "skipped");
+  const [drafted, setDrafted] = useState<DraftResponse | null>(null);
+  const [drafting, setDrafting] = useState(false);
+
+  async function draftIt() {
+    setDrafting(true);
+    try {
+      const body = {
+        question: f.label,
+        ...(f.helpText ? { helpText: f.helpText } : {}),
+        ...(f.maxLength ? { maxLength: f.maxLength } : {}),
+        ...(props.page?.jobDescription ? { jobDescription: props.page.jobDescription } : {}),
+        ...guessRole(props.page?.title),
+      };
+      const res = await apiJson<DraftResponse>(await getSettings(), "/draft", { method: "POST", body: JSON.stringify(body) });
+      setDrafted(res);
+      if (res.answer) setValue(res.answer);
+      else props.onError(res.warnings[0] ?? "The model returned no draft.");
+    } catch (e) {
+      props.onError((e as Error).message);
+    } finally {
+      setDrafting(false);
+    }
+  }
   const blocked = handsOff(f);
   const shown = row.decision ? display(f, row.decision.value, row.decision.values) : (p.display ?? display(f, p.value, p.values));
 
@@ -179,7 +202,23 @@ function FieldCard(props: { row: Row; tabId: number; profile: Profile | null; on
           ) : (
             <>
               <Editor row={row} value={value} values={values} onValue={setValue} onValues={setValues} />
-              {p.status === "draft" && !value && <div class="note">Open-ended: write it yourself (drafting from your resume arrives in Phase 5).</div>}
+              {canDraft(row) && (
+                <div class="actions">
+                  <button class="secondary" disabled={drafting} onClick={draftIt}>
+                    {drafting ? "Drafting locally…" : drafted ? "Draft again" : "Draft with local model"}
+                  </button>
+                </div>
+              )}
+              {drafted && drafted.unsupported.length > 0 && (
+                <div class="warn" role="alert">
+                  Not in your profile or the posting: <b>{drafted.unsupported.join(", ")}</b>. Edit or remove before filling.
+                </div>
+              )}
+              {drafted && drafted.sources.length > 0 && (
+                <div class="muted">
+                  Draft by {drafted.model} from: {drafted.sources.map((x) => x.label).join("; ")}. Read it and make it yours.
+                </div>
+              )}
               {target && (
                 <label class="remember">
                   <input type="checkbox" checked={remember} onChange={(e) => setRemember((e.currentTarget as HTMLInputElement).checked)} />{" "}
@@ -301,7 +340,7 @@ function App() {
               </h2>
               <ul>
                 {rs.map((r) => (
-                  <FieldCard key={`${r.field.id}:${r.decision?.action ?? ""}:${r.decision?.value ?? ""}`} row={r} tabId={tabId!} profile={profile} onError={setError} />
+                  <FieldCard key={`${r.field.id}:${r.decision?.action ?? ""}:${r.decision?.value ?? ""}`} row={r} tabId={tabId!} profile={profile} page={session.page} onError={setError} />
                 ))}
               </ul>
             </section>

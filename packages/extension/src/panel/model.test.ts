@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ExtractedField, Proposal } from "@applypilot/shared";
 import type { FillSession } from "../messages";
-import { choices, decide, display, finalActions, grouped, handsOff, logEntry, rowsOf, saveTarget, setPath, yesNo } from "./model";
+import { choices, decide, display, finalActions, grouped, handsOff, logEntry, canDraft, guessRole, rowsOf, saveTarget, setPath, yesNo } from "./model";
 
 const field = (id: string, over: Partial<ExtractedField> = {}): ExtractedField =>
   ({ id, widget: "text", label: `Label ${id}`, options: [], required: false, framePath: [], ...over }) as ExtractedField;
@@ -115,5 +115,16 @@ describe("side panel model", () => {
       { fieldId: "f7", value: null, action: "skipped" },
     ]);
     expect(logEntry(s)).toMatchObject({ url: s.url, platform: "greenhouse" });
+  });
+
+  it("reads role and company from page titles", () => {
+    expect(guessRole("Job Application for Machine Learning Engineer at Globex")).toEqual({ jobTitle: "Machine Learning Engineer", company: "Globex" });
+    expect(guessRole("ML Engineer at Acme | Careers")).toEqual({ jobTitle: "ML Engineer", company: "Acme" });
+    expect(guessRole("Apply now")).toEqual({});
+  });
+
+  it("offers drafting for open-ended questions only", () => {
+    const rows = rowsOf(session());
+    expect(rows.filter(canDraft).map((r) => r.field.id)).toEqual(["f4"]);
   });
 });

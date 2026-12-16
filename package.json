@@ -15,7 +15,9 @@
     "build": "pnpm --filter @applypilot/extension build",
     "test:e2e": "pnpm --filter @applypilot/extension test:e2e",
     "test:all": "pnpm test && pnpm test:e2e",
-    "eval:resume": "pnpm --filter @applypilot/evals eval:resume"
+    "eval:resume": "pnpm --filter @applypilot/evals eval:resume",
+    "eval:import": "pnpm --filter @applypilot/evals eval:import",
+    "eval:draft": "pnpm --filter @applypilot/evals eval:draft"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

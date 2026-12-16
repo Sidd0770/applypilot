@@ -47,6 +47,8 @@ pnpm typecheck          # tsc in every package
 pnpm eval               # rule-only baseline → packages/evals/reports/latest.md
 pnpm eval --systems "rules,ollama:qwen3:4b,ollama:qwen3:4b+noverify"   # model benchmark (needs `ollama serve`)
 pnpm eval:resume --systems "naive:qwen3:4b,pipeline:rules"   # resume-only benchmark: model writes answers from resume text alone
+pnpm eval:import --models "qwen3:4b"    # resume import: facts recovered from the fake resume PDF vs ground truth
+pnpm eval:draft --models "qwen3:4b"     # open-ended drafting: unsupported claims, trap questions, specificity
 pnpm build              # extension → packages/extension/dist (load unpacked in chrome://extensions)
 pnpm test:e2e           # Playwright: fixture fills, live widgets, real-extension E2E, privacy scan
 pnpm dev:backend        # backend on http://127.0.0.1:4317 (token printed on first start, stored in .data/)
@@ -84,6 +86,22 @@ Data dir: `APPLYPILOT_DATA_DIR` (default `<repo>/.data`, gitignored).
 - Options page = settings + profile editor (`options/profile-spec.ts` mirrors ProfileSchema; a test fails if they drift).
   `clean()` strips blanks before PUT /profile; zod 400s are shown per path.
 - Not yet handled: cross-origin iframes (e.g. Greenhouse embedded on a company site) — Phase 6.
+
+## Resume import + drafting (Phase 5)
+
+- `backend/src/resume/`: `resumeText` (unpdf / mammoth / txt, detected by magic bytes) → `splitSections` →
+  `parseContact` / `parseRange` / `parseSkills` are deterministic. The model only splits education / experience /
+  projects into entries (`EXTRACT_SYSTEM`, per-section JSON schema, long sections chunked). `Grounder`: every scalar must
+  appear in the resume text; bullets are snapped back to the original line (token F1 ≥ 0.75) or dropped. Dropped values are
+  returned to the UI. Work auth / EEO / salary / preferences are never produced.
+- `POST /resume/parse` (raw body) returns a draft only; the options page shows per-section checkboxes, merges with
+  `applyImport` (fills empty fields, adds new entries, never overwrites) into the unsaved editor; the file is stored on Save.
+- `backend/src/draft/`: `profileChunks` (one chunk per job/project/degree/skills/saved answer) → top-4 by nomic embeddings
+  (lexical fallback) → model writes from those facts → `unsupportedClaims` (numbers + names not in facts/question/posting)
+  → one rewrite pass → remaining claims returned as `unsupported` and highlighted in the panel. Drafts are never auto-filled.
+- Server: `getLlm()` (4k context) for both; model unreachable → resume parse falls back to deterministic parts, /draft → 503.
+- E2E runs the backend with `OLLAMA_URL=http://127.0.0.1:9` (closed port) so tests never depend on a running model.
+- Test resume files: `node packages/extension/scripts/make-resume-fixtures.mjs` regenerates the PDF/DOCX from the .txt.
 
 ## Conventions
 

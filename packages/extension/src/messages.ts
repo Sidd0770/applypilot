@@ -58,6 +58,8 @@ export interface FillSession {
   model?: string;
   warnings: string[];
   platform?: string;
+  /** page context for drafting open-ended answers */
+  page?: { title: string; jobDescription?: string };
   /** user decisions per fieldId, from the side panel */
   decisions: Record<string, Decision>;
   /** set once the application was logged */

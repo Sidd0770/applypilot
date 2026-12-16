@@ -34,7 +34,8 @@ test.beforeAll(async () => {
   backendUrl = `http://127.0.0.1:${port}`;
   backend = spawn(process.execPath, ["--import", "tsx", join(REPO_ROOT, "packages", "backend", "src", "main.ts")], {
     cwd: REPO_ROOT,
-    env: { ...process.env, APPLYPILOT_DATA_DIR: dataDir, APPLYPILOT_PORT: String(port) },
+    // a closed local port as "Ollama": tests are deterministic and cover the model-unreachable paths
+    env: { ...process.env, APPLYPILOT_DATA_DIR: dataDir, APPLYPILOT_PORT: String(port), OLLAMA_URL: "http://127.0.0.1:9" },
     stdio: "ignore",
   });
   for (let i = 0; i < 100; i++) {
@@ -245,4 +246,54 @@ test("profile editor: loads the profile, saves edits, explains validation errors
   profile = await fetch(`${backendUrl}/profile`, { headers: authed() }).then((r) => r.json());
   expect(profile.projects.at(-1)).toMatchObject({ name: "ApplyPilot", techStack: ["TypeScript", "Ollama"] });
   expect(profile.projects).toHaveLength(persona.projects.length + 1);
+});
+
+// ---------------- Phase 5: drafting + resume import (model unreachable in E2E; real models in pnpm eval:draft) ----------------
+
+test("panel: open-ended questions get a draft button; a missing local model is reported, nothing is filled", async () => {
+  const page = await context.newPage();
+  await page.goto(formUrl("greenhouse-custom-q"));
+  const { session } = await fillTab(page.url());
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extId()}/sidepanel.html?tabId=${session.tabId}`);
+  const whyId = await page.getAttribute("#q_why", "data-applypilot-id");
+  const card = panel.locator(`li[data-field="${whyId}"]`);
+  await expect(card).toHaveAttribute("data-group", "draft");
+  await card.getByRole("button", { name: "Draft with local model" }).click();
+  await expect(panel.getByRole("alert")).toContainText(/local model is not reachable/);
+  expect(await readControl(page, "#q_why")).toBe("");
+  // only open-ended fields get the button
+  await expect(panel.getByRole("button", { name: "Draft with local model" })).toHaveCount(1);
+});
+
+test("options: import a PDF resume into an empty profile, review, apply, save (resume stored too)", async () => {
+  await fetch(`${backendUrl}/profile`, { method: "DELETE", headers: authed() });
+  const opt = await context.newPage();
+  await opt.goto(`chrome-extension://${extId()}/options.html`);
+  await expect(opt.locator("[id='identity.firstName']")).toHaveValue("");
+
+  await opt.locator("#importResume").setInputFiles(join(REPO_ROOT, "fixtures", "profiles", "test-persona-resume.pdf"));
+  const review = opt.locator("#importReview");
+  await expect(review).toBeVisible({ timeout: 20_000 });
+  await expect(review).toContainText("Jordan Alex Rivera");
+  await expect(review).toContainText(/not reachable/); // model down: deterministic parts only
+  await expect(review).toContainText("work authorization"); // says what is never imported
+
+  // untick links: they must not be applied
+  await review.locator("label", { hasText: "Links" }).getByRole("checkbox").uncheck();
+  await opt.locator("#applyImport").click();
+  await expect(opt.locator("[id='identity.firstName']")).toHaveValue("Jordan");
+  await expect(opt.locator("[id='contact.email']")).toHaveValue("jordan.rivera@example.com");
+  expect((await fetch(`${backendUrl}/profile`, { headers: authed() })).status).toBe(404); // nothing saved yet
+
+  await opt.locator("#saveProfile").click();
+  await expect(opt.locator("#status")).toContainText(/stored locally|Profile saved/);
+  await expect.poll(async () => (await fetch(`${backendUrl}/profile`, { headers: authed() }).then((r) => r.json())).documents?.resume?.filename).toBe("test-persona-resume.pdf");
+  const profile = await fetch(`${backendUrl}/profile`, { headers: authed() }).then((r) => r.json());
+  expect(profile.identity).toMatchObject({ firstName: "Jordan", middleName: "Alex", lastName: "Rivera" });
+  expect(profile.contact).toMatchObject({ phone: "+1 512 555 0142", address: { city: "Austin", state: "Texas" } });
+  expect(profile.skills.languages).toEqual(["Python", "TypeScript", "SQL"]);
+  expect(profile.links.linkedin).toBeUndefined(); // unticked
+  expect(profile.workAuth).toEqual({ authorizedToWork: {} });
+  expect(profile.eeo).toEqual({});
 });
