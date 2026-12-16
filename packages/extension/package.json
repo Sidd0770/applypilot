@@ -1,0 +1,21 @@
+{
+  "name": "@applypilot/extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:e2e": "node build.mjs && playwright test"
+  },
+  "dependencies": {
+    "@applypilot/core": "workspace:*",
+    "@applypilot/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@applypilot/backend": "workspace:*",
+    "@playwright/test": "^1.66.0",
+    "@types/chrome": "^0.3.10",
+    "esbuild": "^0.28.2"
+  }
+}

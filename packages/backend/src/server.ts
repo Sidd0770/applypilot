@@ -5,7 +5,7 @@ import { AnswerBankEntrySchema, MapFieldsRequestSchema, type MapFieldsResponse }
 import Fastify, { type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 import type { DB } from "./db/db";
-import { LogStore, ProfileStore } from "./db/stores";
+import { DOCUMENT_KINDS, DocumentStore, LogStore, ProfileStore, type DocumentKind } from "./db/stores";
 
 export interface ServerDeps {
   db: DB;
@@ -29,6 +29,14 @@ export function buildServer({ db, token, logger = false, getMapper }: ServerDeps
   const app = Fastify({ logger, bodyLimit: 2 * 1024 * 1024 });
   const profiles = new ProfileStore(db);
   const logs = new LogStore(db);
+  const documents = new DocumentStore(db, profiles);
+
+  // raw uploads (resume etc.), max 10 MB
+  app.addContentTypeParser(
+    ["application/pdf", "application/octet-stream", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain"],
+    { parseAs: "buffer", bodyLimit: 10 * 1024 * 1024 },
+    (_req, body, done) => done(null, body),
+  );
 
   app.addHook("onRequest", async (req, reply) => {
     const origin = req.headers.origin;
@@ -66,6 +74,22 @@ export function buildServer({ db, token, logger = false, getMapper }: ServerDeps
   app.post("/profile/answers", async (req, reply) => {
     if (!profiles.get()) return reply.code(404).send({ error: "no profile yet" });
     return profiles.addAnswer(AnswerBankEntrySchema.parse(req.body));
+  });
+
+  // ---- documents ----
+  app.post("/documents", async (req, reply) => {
+    const q = req.query as { kind?: string; filename?: string };
+    if (!DOCUMENT_KINDS.includes(q.kind as DocumentKind)) return reply.code(400).send({ error: `kind must be one of ${DOCUMENT_KINDS.join(", ")}` });
+    const filename = (q.filename ?? "").replace(/[\\/\x00-\x1f]/g, "").slice(0, 200);
+    if (!filename) return reply.code(400).send({ error: "filename required" });
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) return reply.code(400).send({ error: "file bytes required as request body" });
+    const doc = documents.put(q.kind as DocumentKind, filename, req.headers["content-type"] ?? "application/octet-stream", req.body);
+    return reply.code(201).send({ id: doc.id, kind: doc.kind, filename: doc.filename, mime: doc.mime, size: doc.bytes.length });
+  });
+  app.get("/documents/:id", async (req, reply) => {
+    const doc = documents.get((req.params as { id: string }).id);
+    if (!doc) return reply.code(404).send({ error: "not found" });
+    return reply.header("content-type", doc.mime).header("x-filename", encodeURIComponent(doc.filename)).send(doc.bytes);
   });
 
   // ---- mapping ----

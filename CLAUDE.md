@@ -28,7 +28,7 @@ Portfolio project for Applied AI / AI Engineer roles — code quality, tests and
 | `packages/core` | DOM- and Node-agnostic pipeline: `dom/extract` (fields from document, open shadow roots, same-origin iframes), `match/rules` (deterministic matcher), `match/pipeline` (rules → answer bank → [LLM] → gating) |
 | `packages/backend` | Fastify on 127.0.0.1: `/profile`, `/map-fields`, `/log`, `/health`; SQLite store; token auth (`x-applypilot-token`) |
 | `packages/evals` | Runs pipeline on `fixtures/forms/*.html` vs `*.expected.json`; writes markdown reports to `packages/evals/reports/` |
-| `packages/extension` | (Phase 3+) MV3 content script, service worker, side panel |
+| `packages/extension` | MV3: on-demand content script (extract/fill/highlight), service worker (`runFill`), options page; esbuild |
 
 ## Field-mapping pipeline
 
@@ -46,6 +46,9 @@ pnpm test               # all vitest suites
 pnpm typecheck          # tsc in every package
 pnpm eval               # rule-only baseline → packages/evals/reports/latest.md
 pnpm eval --systems "rules,ollama:qwen3:4b,ollama:qwen3:4b+noverify"   # model benchmark (needs `ollama serve`)
+pnpm eval:resume --systems "naive:qwen3:4b,pipeline:rules"   # resume-only benchmark: model writes answers from resume text alone
+pnpm build              # extension → packages/extension/dist (load unpacked in chrome://extensions)
+pnpm test:e2e           # Playwright: fixture fills, live widgets, real-extension E2E, privacy scan
 pnpm dev:backend        # backend on http://127.0.0.1:4317 (token printed on first start, stored in .data/)
 ```
 
@@ -64,6 +67,16 @@ Data dir: `APPLYPILOT_DATA_DIR` (default `<repo>/.data`, gitignored).
 - Installed models: qwen3:4b (default, `APPLYPILOT_MODEL`), llama3.2:3b, phi4-mini, nomic-embed-text.
   gemma3:4b needs a newer Ollama than 0.17.1.
 - GPU inference is not bit-exact even at temperature 0 + fixed seed: expect ±1 field run-to-run.
+
+## Extension (Phase 3)
+
+- Flow: toolbar click / Alt+Shift+F → SW injects `content.js` (activeTab) → extract → backend `/map-fields`
+  → fill only `status: fill` → highlight (green fill / amber review / red missing / blue draft) → badge = # needing review.
+- Filler (`core/src/dom/fill.ts`): prototype value setter + input/change/blur (works with React value trackers);
+  custom dropdowns: type → wait for `[role=option]` → `matchOption` → click option; resume via `DataTransfer`.
+  Clicks are only allowed on radio/checkbox/option elements; never buttons, links, submit.
+- Import from `@applypilot/core/dom` and `@applypilot/shared/normalize` in browser code (keeps zod out: content.js ≈ 26 KB).
+- Not yet handled: cross-origin iframes (e.g. Greenhouse embedded on a company site) — Phase 6.
 
 ## Conventions
 

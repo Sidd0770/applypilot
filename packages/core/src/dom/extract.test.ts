@@ -96,6 +96,15 @@ describe("extractFields: exclusions", () => {
     `);
     expect(fields.map((f) => f.label)).toEqual(["Visible"]);
   });
+
+  it("keeps self-hidden file inputs and radios (styled behind buttons/labels) unless their container is hidden", () => {
+    const fields = setup(`
+      <label for="cv">Resume/CV</label><button type="button">Attach</button><input type="file" id="cv" style="display:none">
+      <fieldset><legend>Relocate?</legend><label><input type="radio" name="r" value="y" style="opacity:0;position:absolute"> Yes</label></fieldset>
+      <div style="display:none"><label for="cv2">Old upload</label><input type="file" id="cv2"></div>
+    `);
+    expect(fields.map((f) => `${f.widget}:${f.label}`)).toEqual(["file:Resume/CV", "radio-group:Relocate?"]);
+  });
 });
 
 describe("extractFields: shadow DOM, iframes, ids", () => {

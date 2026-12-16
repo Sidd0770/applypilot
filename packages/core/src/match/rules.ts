@@ -1,4 +1,5 @@
-import { normText, type ExtractedField } from "@applypilot/shared";
+import { normText } from "@applypilot/shared/normalize";
+import type { ExtractedField } from "@applypilot/shared";
 
 export type RuleResult =
   | { kind: "key"; key: string; confidence: number; via: string }

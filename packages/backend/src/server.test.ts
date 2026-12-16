@@ -107,3 +107,34 @@ describe("/log", () => {
     expect(list[0].entry.final[0].action).toBe("accepted");
   });
 });
+
+describe("/documents", () => {
+  it("uploads a resume, links it in the profile and serves it back", async () => {
+    const pdf = Buffer.from("%PDF-1.4 fake resume");
+    const noProfile = await app.inject({ method: "POST", url: "/documents?kind=resume&filename=cv.pdf", headers: { ...auth, "content-type": "application/pdf" }, payload: pdf });
+    expect(noProfile.statusCode).toBe(409);
+
+    await app.inject({ method: "PUT", url: "/profile", headers: auth, payload: persona });
+    const up = await app.inject({ method: "POST", url: "/documents?kind=resume&filename=Jordan%20CV.pdf", headers: { ...auth, "content-type": "application/pdf" }, payload: pdf });
+    expect(up.statusCode).toBe(201);
+    const { id } = up.json();
+    expect((await app.inject({ method: "GET", url: "/profile", headers: auth })).json().documents.resume).toEqual({ id, filename: "Jordan CV.pdf", mime: "application/pdf" });
+
+    const got = await app.inject({ method: "GET", url: `/documents/${id}`, headers: auth });
+    expect(got.statusCode).toBe(200);
+    expect(got.rawPayload.equals(pdf)).toBe(true);
+    expect(decodeURIComponent(got.headers["x-filename"] as string)).toBe("Jordan CV.pdf");
+
+    // replacing deletes the old file
+    const up2 = await app.inject({ method: "POST", url: "/documents?kind=resume&filename=v2.pdf", headers: { ...auth, "content-type": "application/pdf" }, payload: pdf });
+    expect((await app.inject({ method: "GET", url: `/documents/${id}`, headers: auth })).statusCode).toBe(404);
+    expect(up2.json().filename).toBe("v2.pdf");
+  });
+
+  it("validates kind, filename and body", async () => {
+    await app.inject({ method: "PUT", url: "/profile", headers: auth, payload: persona });
+    const h = { ...auth, "content-type": "application/pdf" };
+    expect((await app.inject({ method: "POST", url: "/documents?kind=photo&filename=a.pdf", headers: h, payload: Buffer.from("x") })).statusCode).toBe(400);
+    expect((await app.inject({ method: "POST", url: "/documents?kind=resume", headers: h, payload: Buffer.from("x") })).statusCode).toBe(400);
+  });
+});

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live widgets test page</title>
+<style>
+  .sr-radio { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .listbox { border: 1px solid #ccc; }
+  .listbox [role=option] { padding: 2px 6px; }
+</style>
+</head>
+<body>
+<!-- Test-only page with JavaScript-driven widgets that mimic how React apps behave. -->
+<form id="app" onsubmit="window.__appSubmits = (window.__appSubmits || 0) + 1; return false;">
+  <h2>Personal</h2>
+  <label for="fname">First name</label><input id="fname" name="first_name" class="controlled">
+  <label for="lname">Last name</label><input id="lname" name="last_name" class="controlled">
+  <ap-email-field></ap-email-field>
+
+  <div class="field">
+    <label id="country-label">Country</label>
+    <div class="select" data-name="country" data-options="Canada|United States Minor Outlying Islands|United States of America|United Kingdom|India">
+      <div class="single-value"></div>
+      <input id="country-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-labelledby="country-label" autocomplete="off">
+    </div>
+  </div>
+
+  <h2>Education</h2>
+  <div class="field">
+    <label id="school-label">School</label>
+    <div class="select" data-name="school" data-async="250" data-options="University of Texas at Dallas|University of Texas at Austin|Texas A&amp;M University">
+      <div class="single-value"></div>
+      <input id="school-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-labelledby="school-label" autocomplete="off">
+    </div>
+  </div>
+
+  <h2>Questions</h2>
+  <fieldset>
+    <legend>Are you authorized to work in the US?</legend>
+    <label><input type="radio" class="sr-radio" name="auth" value="yes"> <span>Yes</span></label>
+    <label><input type="radio" class="sr-radio" name="auth" value="no"> <span>No</span></label>
+  </fieldset>
+
+  <label for="resume">Resume/CV</label>
+  <button type="button" id="attach" onclick="document.getElementById('resume').click()">Attach resume</button>
+  <input type="file" id="resume" name="resume" style="display:none">
+
+  <iframe id="links-frame" srcdoc="<label for='li'>LinkedIn profile</label><input id='li' name='linkedin'>"></iframe>
+
+  <button type="submit" id="submit">Submit application</button>
+</form>
+<pre id="state"></pre>
+
+<script>
+  // ---- a React-like store: controlled inputs only update state through their value tracker ----
+  const state = {};
+  const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  function render() { document.getElementById("state").textContent = JSON.stringify(state); }
+  function control(el) {
+    let tracked = proto.get.call(el);
+    // like React: instance-level property records programmatic writes...
+    Object.defineProperty(el, "value", {
+      configurable: true,
+      get() { return proto.get.call(this); },
+      set(v) { tracked = String(v); proto.set.call(this, v); },
+    });
+    // ...so an input event after `el.value = x` looks like "no change" and is ignored
+    el.addEventListener("input", () => {
+      const cur = proto.get.call(el);
+      if (cur === tracked) return;
+      tracked = cur;
+      state[el.name] = cur;
+      render();
+    });
+    // controlled: on blur the DOM is re-rendered from state (a value that never reached state is lost)
+    el.addEventListener("blur", () => { proto.set.call(el, state[el.name] ?? ""); tracked = state[el.name] ?? ""; });
+  }
+  document.querySelectorAll("input.controlled").forEach(control);
+
+  // ---- shadow DOM custom element ----
+  customElements.define("ap-email-field", class extends HTMLElement {
+    constructor() {
+      super();
+      const root = this.attachShadow({ mode: "open" });
+      root.innerHTML = '<label for="em">Email address</label><input id="em" type="email" name="email">';
+      root.querySelector("input").addEventListener("input", (e) => { state.email = e.target.value; render(); });
+    }
+  });
+
+  // ---- React-select-like combobox: options render only after typing; selection on click ----
+  let uid = 0;
+  document.querySelectorAll(".select").forEach((box) => {
+    const input = box.querySelector("input");
+    const all = box.dataset.options.split("|");
+    const listId = "listbox-" + (++uid);
+    let list = null;
+    const close = () => { list?.remove(); list = null; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-controls"); };
+    const open = (items) => {
+      close();
+      list = document.createElement("div");
+      list.className = "listbox"; list.id = listId; list.setAttribute("role", "listbox");
+      for (const text of items) {
+        const o = document.createElement("div");
+        o.setAttribute("role", "option"); o.textContent = text;
+        o.addEventListener("click", () => {
+          state[box.dataset.name] = text; render();
+          box.querySelector(".single-value").textContent = text;
+          proto.set.call(input, "");
+          close();
+        });
+        list.appendChild(o);
+      }
+      box.appendChild(list);
+      input.setAttribute("aria-expanded", "true"); input.setAttribute("aria-controls", listId);
+    };
+    input.addEventListener("input", () => {
+      const q = input.value.toLowerCase();
+      const items = all.filter((t) => t.toLowerCase().includes(q));
+      const delay = Number(box.dataset.async || 0);
+      if (delay) setTimeout(() => open(items), delay); else open(items);
+    });
+    input.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  });
+
+  document.querySelectorAll("input[name=auth]").forEach((r) => r.addEventListener("change", () => { state.auth = r.value; render(); }));
+  document.getElementById("resume").addEventListener("change", (e) => { state.resume = e.target.files[0]?.name; render(); });
+  document.getElementById("links-frame").addEventListener("load", (e) => {
+    e.target.contentDocument.getElementById("li").addEventListener("input", (ev) => { state.linkedin = ev.target.value; render(); });
+  });
+  render();
+</script>
+</body>
+</html>

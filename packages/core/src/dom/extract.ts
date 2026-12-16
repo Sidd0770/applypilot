@@ -33,13 +33,19 @@ function textOf(el: Element): string {
   return clean(clone.textContent);
 }
 
+/** File inputs, radios and checkboxes are routinely hidden themselves (display:none, opacity 0) behind
+ *  styled labels or an "Attach" button; only a hidden *container* means the field is not in use. */
+const SELF_HIDDEN_OK = "input[type=file], input[type=radio], input[type=checkbox]";
+
 function isHidden(el: Element, checkLayout: boolean): boolean {
-  if (el.closest("[hidden], [aria-hidden=true]")) return true;
-  for (let n: Element | null = el; n; n = n.parentElement) {
+  const selfHiddenOk = el.matches(SELF_HIDDEN_OK);
+  const start = selfHiddenOk ? el.parentElement : el;
+  if (start?.closest("[hidden], [aria-hidden=true]")) return true;
+  for (let n: Element | null = start; n; n = n.parentElement) {
     const style = (n as HTMLElement).style;
     if (style && (style.display === "none" || style.visibility === "hidden")) return true;
   }
-  if (checkLayout) {
+  if (checkLayout && !selfHiddenOk) {
     const view = el.ownerDocument.defaultView;
     const cs = view?.getComputedStyle(el);
     if (cs && (cs.display === "none" || cs.visibility === "hidden")) return true;

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ApplyPilot settings</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 16px; color: #1f2937; }
+    h1 { font-size: 20px; } h2 { font-size: 16px; margin-top: 28px; }
+    label { display: block; margin: 12px 0 4px; font-weight: 600; }
+    input[type=text], input[type=password] { width: 100%; padding: 6px 8px; box-sizing: border-box; }
+    button { margin-top: 12px; padding: 6px 14px; }
+    .hint { color: #6b7280; font-size: 12px; }
+    #status { margin-top: 12px; white-space: pre-wrap; }
+    .ok { color: #15803d; } .err { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <h1>ApplyPilot</h1>
+  <p class="hint">Everything stays on this computer: the extension only talks to your local backend.</p>
+
+  <h2>Backend</h2>
+  <label for="backendUrl">Backend URL</label>
+  <input type="text" id="backendUrl">
+  <label for="token">Token</label>
+  <input type="password" id="token" autocomplete="off">
+  <div class="hint">Printed by <code>pnpm dev:backend</code> and stored in <code>.data/token</code>.</div>
+  <label><input type="checkbox" id="useLlm"> Use the local model for fields the rules cannot map</label>
+  <button id="save">Save &amp; test connection</button>
+
+  <h2>Profile</h2>
+  <label for="profileFile">Import profile (JSON)</label>
+  <input type="file" id="profileFile" accept="application/json,.json">
+  <label for="resumeFile">Resume / CV (attached to resume upload fields)</label>
+  <input type="file" id="resumeFile" accept=".pdf,.doc,.docx,.txt">
+
+  <div id="status"></div>
+  <script src="options.js" type="module"></script>
+</body>
+</html>

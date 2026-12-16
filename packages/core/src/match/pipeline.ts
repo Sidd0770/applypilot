@@ -1,14 +1,6 @@
-import {
-  getProfileValue,
-  isKnownKey,
-  jaccard,
-  matchOption,
-  type ExtractedField,
-  type Method,
-  type Profile,
-  type Proposal,
-  type Source,
-} from "@applypilot/shared";
+import { jaccard, matchOption } from "@applypilot/shared/normalize";
+import { getProfileValue, isKnownKey } from "@applypilot/shared/profile-keys";
+import type { ExtractedField, Method, Profile, Proposal, Source } from "@applypilot/shared";
 import { applyRules, IndexTracker } from "./rules";
 
 export const DEFAULT_AUTOFILL_THRESHOLD = 0.85;

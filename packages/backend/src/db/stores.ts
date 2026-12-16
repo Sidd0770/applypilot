@@ -7,6 +7,7 @@ import {
   type Profile,
   type ProfileInput,
 } from "@applypilot/shared";
+import { randomUUID } from "node:crypto";
 import type { DB } from "./db";
 
 export class ProfileStore {
@@ -85,5 +86,44 @@ export class LogStore {
         final: JSON.parse(r.final_json as string),
       }),
     }));
+  }
+}
+
+export const DOCUMENT_KINDS = ["resume", "coverLetter", "transcript"] as const;
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
+
+export interface StoredDocument {
+  id: string;
+  kind: DocumentKind;
+  filename: string;
+  mime: string;
+  bytes: Buffer;
+}
+
+export class DocumentStore {
+  constructor(
+    private db: DB,
+    private profiles: ProfileStore,
+  ) {}
+
+  /** Stores the file and points profile.documents[kind] at it (replacing any previous one). */
+  put(kind: DocumentKind, filename: string, mime: string, bytes: Buffer): StoredDocument {
+    const profile = this.profiles.get();
+    if (!profile) throw Object.assign(new Error("create a profile first"), { statusCode: 409 });
+    const id = randomUUID();
+    const previous = profile.documents[kind]?.id;
+    this.db.transaction(() => {
+      this.db
+        .prepare("INSERT INTO documents (id, kind, filename, mime, bytes, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+        .run(id, kind, filename, mime, bytes, new Date().toISOString());
+      if (previous) this.db.prepare("DELETE FROM documents WHERE id = ?").run(previous);
+      this.profiles.save({ ...profile, documents: { ...profile.documents, [kind]: { id, filename, mime } } });
+    })();
+    return { id, kind, filename, mime, bytes };
+  }
+
+  get(id: string): StoredDocument | null {
+    const row = this.db.prepare("SELECT id, kind, filename, mime, bytes FROM documents WHERE id = ?").get(id) as StoredDocument | undefined;
+    return row ?? null;
   }
 }

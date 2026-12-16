@@ -5,3 +5,6 @@ dist/
 *.db-journal
 .env
 packages/evals/reports/*.json
+packages/extension/tests/.harness/
+test-results/
+playwright-report/
