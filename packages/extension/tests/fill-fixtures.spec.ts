@@ -37,12 +37,18 @@ for (const name of fixtures) {
     // static fixtures have no JS, so their custom dropdowns cannot open: the only acceptable failure
     // (working dropdowns are covered by live-widgets.spec.ts)
     const comboIds = new Set(fields.filter((f: { widget: string }) => f.widget === "combobox").map((f: { id: string }) => f.id));
-    const failed = results.filter((r: { ok: boolean; fieldId: string; reason?: string }) => !r.ok && !(comboIds.has(r.fieldId) && r.reason === "dropdown showed no options"));
+    const failed = results.filter((r: { ok: boolean; fieldId: string; reason?: string }) => !r.ok && !(comboIds.has(r.fieldId) && /^dropdown (showed no options|did not open from the keyboard)$/.test(r.reason ?? "")));
     expect(failed, JSON.stringify(failed)).toEqual([]);
 
     for (const e of expected.fields) {
-      const shown = await readControl(page, e.selector);
-      const isStaticCombobox = await page.$eval(e.selector, (el) => el.getAttribute("role") === "combobox");
+      // split dates (Workday Month / Year boxes) are one field: read all boxes that share the id
+      const parts = await page.$eval(e.selector, (el) => {
+        const id = el.getAttribute("data-applypilot-id");
+        const all = id ? Array.from(document.querySelectorAll(`[data-applypilot-id="${id}"]`)) : [];
+        return all.length > 1 && all.every((x) => x.tagName === "INPUT" && (x as HTMLInputElement).type === "text") ? all.map((x) => (x as HTMLInputElement).value) : null;
+      });
+      const shown = parts ? (parts.every((v) => v === "") ? "" : parts.join("/")) : await readControl(page, e.selector);
+      const isStaticCombobox = await page.$eval(e.selector, (el) => el.matches("[role=combobox], [aria-haspopup=listbox], input[data-automation-id=searchBox]"));
       if (e.value !== undefined) {
         // which proposal belongs to this element, and was it auto-fill?
         const fieldId = await page.$eval(e.selector, (el) => el.getAttribute("data-applypilot-id"));

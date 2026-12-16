@@ -80,3 +80,21 @@ describe("applyRules", () => {
     expect(keyOf(field("Resume/CV"))).not.toBe("documents.resume");
   });
 });
+
+describe("applyRules: Workday labels", () => {
+  const keyOf = (label: string, extra: Partial<ExtractedField> = {}) => {
+    const r = applyRules(field(label, extra));
+    return r?.kind === "key" ? r.key : r?.kind ?? null;
+  };
+
+  it("does not put the phone number into device type or phone code fields", () => {
+    expect(keyOf("Phone Device Type", { widget: "combobox" })).toBeNull();
+    expect(keyOf("Country Phone Code", { widget: "combobox" })).toBe("contact.phoneCountryCode");
+    expect(keyOf("Phone Number")).toBe("contact.phone");
+  });
+
+  it("reads education year boxes labelled 'To (Actual or Expected)'", () => {
+    expect(keyOf("To (Actual or Expected)", { section: "Education 1" })).toBe("education.0.endDate");
+    expect(keyOf("From", { section: "Education 1" })).toBe("education.0.startDate");
+  });
+});

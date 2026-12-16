@@ -1,6 +1,6 @@
 import type { FillItem } from "@applypilot/core/dom";
 import type { ExtractedField, LogEntry, Proposal } from "@applypilot/shared";
-import type { Decision, FillSession } from "../messages";
+import type { Decision, EarlierStep, FillSession } from "../messages";
 
 export type Group = "review" | "missing" | "draft" | "done" | "skipped";
 
@@ -93,6 +93,7 @@ function sameSet(a: string[], b: string[]): boolean {
 export function fillItemFor(row: Row, d: Decision): FillItem {
   const item: FillItem = { fieldId: row.field.id, widget: row.field.widget, framePath: row.field.framePath, value: d.value };
   if (d.values) item.values = d.values;
+  if (row.field.dateParts) item.dateParts = row.field.dateParts;
   return item;
 }
 
@@ -174,7 +175,15 @@ export function finalActions(session: FillSession): NonNullable<LogEntry["final"
 }
 
 export function logEntry(session: FillSession): LogEntry {
-  const e: LogEntry = { url: session.url, fields: session.fields, proposals: session.proposals, final: finalActions(session) };
+  const steps: EarlierStep[] = [...(session.earlierSteps ?? []), asStep(session)];
+  // one step: plain field ids (as before). Several: ids are prefixed per page ("s1:f3"), since each page restarts at f1.
+  const tag = steps.length > 1 ? (i: number, id: string) => `s${i + 1}:${id}` : (_: number, id: string) => id;
+  const e: LogEntry = {
+    url: session.url,
+    fields: steps.flatMap((st, i) => st.fields.map((f) => ({ ...f, id: tag(i, f.id) }))),
+    proposals: steps.flatMap((st, i) => st.proposals.map((p) => ({ ...p, fieldId: tag(i, p.fieldId) }))),
+    final: steps.flatMap((st, i) => st.final.map((x) => ({ ...x, fieldId: tag(i, x.fieldId) }))),
+  };
   if (session.platform) e.platform = session.platform;
   if (session.model) e.model = session.model;
   return e;
@@ -200,4 +209,41 @@ export function canDraft(row: Row): boolean {
   if (handsOff(row.field)) return false;
   if (row.proposal.status === "draft") return true;
   return row.field.widget === "textarea" && row.proposal.status === "missing" && row.proposal.source === null;
+}
+
+// ---------------- multi-step applications (Workday wizard) ----------------
+
+export function asStep(s: FillSession): EarlierStep {
+  return { url: s.url, fields: s.fields, proposals: s.proposals, final: finalActions(s) };
+}
+
+/** Same application: same origin and path (Workday keeps the URL across steps; another job has another path). */
+export function sameApplication(a: string, b: string): boolean {
+  try {
+    const x = new URL(a);
+    const y = new URL(b);
+    return x.origin === y.origin && x.pathname === y.pathname;
+  } catch {
+    return false;
+  }
+}
+
+/** Same page of the wizard (a re-fill) when most field labels are shared. */
+export function sameStep(a: ExtractedField[], b: ExtractedField[]): boolean {
+  const la = new Set(a.map((f) => f.label.toLowerCase()));
+  const lb = new Set(b.map((f) => f.label.toLowerCase()));
+  if (!la.size && !lb.size) return true;
+  const shared = [...la].filter((l) => lb.has(l)).length;
+  return shared / new Set([...la, ...lb]).size >= 0.7;
+}
+
+/**
+ * A new fill on a tab: if it continues the previous, not yet logged application on another page,
+ * keep the previous page as an earlier step; a re-fill of the same page just replaces it.
+ */
+export function carryOver(prev: FillSession | undefined, next: FillSession): FillSession {
+  if (!prev || prev.loggedAt || !sameApplication(prev.url, next.url)) return next;
+  const earlier = prev.earlierSteps ?? [];
+  if (sameStep(prev.fields, next.fields)) return earlier.length ? { ...next, earlierSteps: earlier } : next;
+  return { ...next, earlierSteps: [...earlier, asStep(prev)] };
 }

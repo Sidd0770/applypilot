@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Apply - Careers at Initech</title></head>
+<body>
+<!-- Two-page application on one path (like Workday's wizard): ?step=1 My Information, ?step=2 My Experience. -->
+<main id="app"></main>
+<script>
+  const step = new URLSearchParams(location.search).get("step") ?? "1";
+  document.getElementById("app").innerHTML = step === "1"
+    ? `<h2>My Information</h2>
+       <label for="fn">First Name*</label><input id="fn">
+       <label for="ln">Last Name*</label><input id="ln">
+       <label for="em">Email Address*</label><input id="em" type="email">`
+    : `<h2>My Experience</h2><h4>Work Experience 1</h4>
+       <label for="jt">Job Title*</label><input id="jt">
+       <label for="co">Company*</label><input id="co">`;
+</script>
+</body>
+</html>

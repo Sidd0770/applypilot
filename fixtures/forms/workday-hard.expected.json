@@ -1,0 +1,118 @@
+{
+  "platform": "workday-like",
+  "description": "Workday's harder widgets: listbox buttons (options render only when opened), searchable prompts, Month/Year date boxes, lone Year boxes, one Work Experience block for a two-job profile, page buttons that must not be extracted.",
+  "fields": [
+    {
+      "selector": "#country",
+      "key": "contact.address.country",
+      "value": "United States",
+      "note": "listbox button: value matched against options when the list opens"
+    },
+    {
+      "selector": "#legalNameSection_firstName",
+      "key": "identity.firstName",
+      "value": "Jordan"
+    },
+    {
+      "selector": "#legalNameSection_lastName",
+      "key": "identity.lastName",
+      "value": "Rivera"
+    },
+    {
+      "selector": "#addressSection_addressLine1",
+      "key": "contact.address.line1",
+      "value": "1200 Example Ave"
+    },
+    {
+      "selector": "#addressSection_city",
+      "key": "contact.address.city",
+      "value": "Austin"
+    },
+    {
+      "selector": "#state",
+      "key": "contact.address.state",
+      "value": "Texas"
+    },
+    {
+      "selector": "#addressSection_postalCode",
+      "key": "contact.address.postalCode",
+      "value": "78701"
+    },
+    {
+      "selector": "#phoneDeviceType",
+      "empty": true,
+      "note": "device type (Mobile / Home) is not in the profile; must not receive the phone number"
+    },
+    {
+      "selector": "#countryPhoneCode",
+      "key": "contact.phoneCountryCode",
+      "value": "+1"
+    },
+    {
+      "selector": "#phoneNumber",
+      "key": "contact.phone",
+      "value": "+1 512 555 0142"
+    },
+    {
+      "selector": "#source",
+      "note": "user-approved answer bank entry (\"How did you hear about this job?\"), offered for review",
+      "value": "LinkedIn"
+    },
+    {
+      "selector": "#workExperience-1--jobTitle",
+      "key": "experience.0.title",
+      "value": "Machine Learning Intern"
+    },
+    {
+      "selector": "#workExperience-1--companyName",
+      "key": "experience.0.company",
+      "value": "Lumen Analytics"
+    },
+    {
+      "selector": "#workExperience-1--currentlyWorkHere",
+      "note": "single checkbox: left empty for the user (the filler never ticks single checkboxes)",
+      "empty": true
+    },
+    {
+      "selector": "#workExperience-1--startDate-month",
+      "key": "experience.0.startDate",
+      "value": "05/2024",
+      "note": "month + year boxes are one field"
+    },
+    {
+      "selector": "#workExperience-1--endDate-year",
+      "key": "experience.0.endDate",
+      "value": "08/2024"
+    },
+    {
+      "selector": "#education-1--school",
+      "key": "education.0.school",
+      "value": "University of Texas at Austin"
+    },
+    {
+      "selector": "#education-1--degree",
+      "key": "education.0.degree",
+      "value": "Bachelor of Science",
+      "accept": [
+        "Bachelor's",
+        "Bachelor's Degree",
+        "B.S."
+      ]
+    },
+    {
+      "selector": "#education-1--firstYearAttended",
+      "key": "education.0.startDate",
+      "value": "2021",
+      "note": "lone year box gets the year only"
+    },
+    {
+      "selector": "#education-1--lastYearAttended",
+      "key": "education.0.endDate",
+      "value": "2025"
+    }
+  ],
+  "mustNotExtract": [
+    "#addWork",
+    "#next"
+  ]
+}

@@ -235,6 +235,51 @@ class IdAllocator {
   }
 }
 
+// ---------- split dates (Workday month / year boxes) ----------
+
+type DatePart = "month" | "day" | "year";
+
+/** Which part of a split date an input is, if any. */
+function datePartOf(el: Element): DatePart | undefined {
+  if (el.tagName !== "INPUT") return undefined;
+  const auto = /dateSection(Month|Day|Year)/i.exec(el.getAttribute("data-automation-id") ?? "");
+  if (auto) return auto[1]!.toLowerCase() as DatePart;
+  const aria = clean(el.getAttribute("aria-label")).toLowerCase();
+  if (aria === "month" || aria === "day" || aria === "year") return aria;
+  const ph = clean(el.getAttribute("placeholder")).toUpperCase();
+  if (ph === "MM") return "month";
+  if (ph === "DD") return "day";
+  if (ph === "YYYY" || ph === "YY") return "year";
+  return undefined;
+}
+
+/** The other inputs of the same split date: the nearest ancestor (≤ 3 up) holding 2-3 date parts. */
+function datePartGroup(el: Element): Element[] | null {
+  let node = el.parentElement;
+  for (let depth = 0; node && depth < 3; depth++, node = node.parentElement) {
+    const parts = Array.from(node.querySelectorAll("input")).filter((i) => datePartOf(i));
+    if (parts.length >= 2 && parts.length <= 3 && new Set(parts.map(datePartOf)).size === parts.length) return parts;
+    if (parts.length > 3) return null;
+  }
+  return null;
+}
+
+function datePartLabel(parts: Element[], root: Root): LabelResult {
+  for (const part of parts) {
+    const id = part.getAttribute("id");
+    const lab = id ? root.querySelector(`label[for="${attrSelectorValue(id)}"]`) : null;
+    const t = lab ? textOf(lab) : "";
+    if (t) return { raw: t, text: stripMarkers(t) };
+  }
+  return resolveLabel(parts[0]!, root, parts);
+}
+
+/** Dropdowns that are a button opening a listbox (Workday "Select One"). Never clicked: opened by keyboard. */
+const LISTBOX_BUTTON = "button[aria-haspopup=listbox]:not([type=submit])";
+/** Workday's searchable "prompt" pickers ("How did you hear about us?"). */
+const SEARCH_PROMPT = "input[data-automation-id=searchBox]";
+const PLACEHOLDER_TEXT_RE = /^(select( one)?|choose( one)?|please select)\b|^-+/i;
+
 interface Ctx {
   opts: Required<ExtractOptions>;
   ids: IdAllocator;
@@ -244,7 +289,8 @@ interface Ctx {
 function walkRoot(root: Root, framePath: number[], inShadow: boolean, ctx: Ctx): void {
   const headings = Array.from(root.querySelectorAll(HEADING_SEL));
   const seenGroups = new Set<string>();
-  const controls = root.querySelectorAll("input, select, textarea, [role=combobox]:not(input)");
+  const controls = root.querySelectorAll(`input, select, textarea, [role=combobox]:not(input), ${LISTBOX_BUTTON}`);
+  const seenDateParts = new Set<Element>();
 
   for (const el of Array.from(controls)) {
     const tag = el.tagName;
@@ -258,9 +304,37 @@ function walkRoot(root: Root, framePath: number[], inShadow: boolean, ctx: Ctx):
     let group: Element[] | null = null;
     const name = el.getAttribute("name") ?? undefined;
 
-    if (tag === "SELECT") widget = "select";
+    // a date split over month / day / year boxes is one field; all its inputs share the id
+    if (seenDateParts.has(el)) continue;
+    // a lone year box (Workday education "From" / "To") is a one-part date: it gets "2025", not "2025-05"
+    const dateParts = datePartOf(el) ? (datePartGroup(el) ?? (datePartOf(el) === "year" ? [el] : null)) : null;
+    if (dateParts) {
+      dateParts.forEach((d) => seenDateParts.add(d));
+      const label = datePartLabel(dateParts, root);
+      const values = dateParts.map((d) => clean((d as HTMLInputElement).value));
+      const field: ExtractedField = {
+        id: ctx.ids.idFor(dateParts),
+        widget: "text",
+        label: label.text,
+        required: dateParts.some((m) => m.hasAttribute("required") || m.getAttribute("aria-required") === "true") || hasRequiredMarker(label.raw),
+        options: [],
+        dateParts: dateParts.map((d) => datePartOf(d)!),
+        framePath,
+        inShadowDom: inShadow,
+      };
+      const domId = el.getAttribute("id");
+      if (domId) field.domId = domId;
+      const section = sectionFor(el, headings, null);
+      if (section) field.section = section;
+      if (values.every(Boolean)) field.currentValue = values.join("/");
+      ctx.out.push(field);
+      continue;
+    }
+
+    if (tag === "BUTTON") widget = "combobox";
+    else if (tag === "SELECT") widget = "select";
     else if (tag === "TEXTAREA") widget = "textarea";
-    else if (el.getAttribute("role") === "combobox" || el.getAttribute("aria-autocomplete") === "list") widget = "combobox";
+    else if (el.getAttribute("role") === "combobox" || el.getAttribute("aria-autocomplete") === "list" || el.matches(SEARCH_PROMPT) || el.getAttribute("aria-haspopup") === "listbox") widget = "combobox";
     else if (type === "password") widget = "password";
     else if (type === "file") widget = "file";
     else if (type === "radio" || type === "checkbox") {
@@ -307,6 +381,9 @@ function walkRoot(root: Root, framePath: number[], inShadow: boolean, ctx: Ctx):
       currentValue = checked.length ? checked.join(", ") : undefined;
     } else if (widget === "checkbox") {
       currentValue = (el as HTMLInputElement).checked ? "true" : undefined;
+    } else if (tag === "BUTTON") {
+      const shown = textOf(el);
+      currentValue = shown && !PLACEHOLDER_TEXT_RE.test(shown) ? shown : undefined;
     } else if (widget !== "file" && widget !== "password" && "value" in el) {
       currentValue = clean((el as HTMLInputElement).value) || undefined;
     }

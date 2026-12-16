@@ -46,6 +46,14 @@ export interface Decision {
 
 export const sessionKey = (tabId: number) => `session:${tabId}`;
 
+/** One finished page of a multi-step application. */
+export interface EarlierStep {
+  url: string;
+  fields: ExtractedField[];
+  proposals: Proposal[];
+  final: { fieldId: string; value: string | null; action: "accepted" | "edited" | "skipped" }[];
+}
+
 /** What one "fill this page" run produced; stored per tab (chrome.storage.session) for the review panel. */
 export interface FillSession {
   tabId: number;
@@ -61,6 +69,8 @@ export interface FillSession {
   page?: { title: string; jobDescription?: string };
   /** user decisions per fieldId, from the side panel */
   decisions: Record<string, Decision>;
+  /** earlier pages of the same multi-step application (Workday wizard), kept so the log covers all of it */
+  earlierSteps?: EarlierStep[];
   /** origins of embedded (cross-origin) frames ApplyPilot has no permission for yet: the panel offers to allow them */
   blockedOrigins?: string[];
   /** set once the application was logged */

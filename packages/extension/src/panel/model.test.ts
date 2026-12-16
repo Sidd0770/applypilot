@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ExtractedField, Proposal } from "@applypilot/shared";
 import type { FillSession } from "../messages";
-import { choices, decide, display, finalActions, grouped, handsOff, logEntry, canDraft, guessRole, rowsOf, saveTarget, setPath, yesNo } from "./model";
+import { carryOver, choices, decide, display, finalActions, grouped, handsOff, logEntry, canDraft, guessRole, rowsOf, saveTarget, setPath, yesNo } from "./model";
 
 const field = (id: string, over: Partial<ExtractedField> = {}): ExtractedField =>
   ({ id, widget: "text", label: `Label ${id}`, options: [], required: false, framePath: [], ...over }) as ExtractedField;
@@ -126,5 +126,37 @@ describe("side panel model", () => {
   it("offers drafting for open-ended questions only", () => {
     const rows = rowsOf(session());
     expect(rows.filter(canDraft).map((r) => r.field.id)).toEqual(["f4"]);
+  });
+});
+
+describe("multi-step applications", () => {
+  const page2 = (): FillSession => ({
+    ...session(),
+    at: "2026-12-16T00:05:00Z",
+    fields: [field("f1", { label: "Job Title" }), field("f2", { label: "Company" })],
+    proposals: [prop("f1", { value: "ML Intern", status: "fill", confidence: 0.9 }), prop("f2", { value: "Lumen", status: "fill", confidence: 0.9 })],
+    results: [
+      { fieldId: "f1", ok: true },
+      { fieldId: "f2", ok: true },
+    ],
+    decisions: {},
+  });
+
+  it("keeps the previous page of the same application, and logs both with per-page ids", () => {
+    const next = carryOver(session(), page2());
+    expect(next.earlierSteps).toHaveLength(1);
+    const log = logEntry(next);
+    expect(log.fields!.map((f) => f.id)).toEqual(["s1:f1", "s1:f2", "s1:f3", "s1:f4", "s1:f5", "s1:f6", "s1:f7", "s2:f1", "s2:f2"]);
+    expect(log.final).toContainEqual({ fieldId: "s1:f1", value: "Jordan", action: "accepted" });
+    expect(log.final).toContainEqual({ fieldId: "s2:f1", value: "ML Intern", action: "accepted" });
+  });
+
+  it("a re-fill of the same page replaces it; another job, a logged application or no earlier fill starts fresh", () => {
+    const two = carryOver(session(), page2());
+    expect(carryOver(two, page2()).earlierSteps).toHaveLength(1); // same page again: not duplicated
+    expect(carryOver(session(), session()).earlierSteps).toBeUndefined();
+    expect(carryOver({ ...session(), loggedAt: "2026-12-16T00:01:00Z" }, page2()).earlierSteps).toBeUndefined();
+    expect(carryOver(session(), { ...page2(), url: "https://jobs.example.com/other-job/apply" }).earlierSteps).toBeUndefined();
+    expect(carryOver(undefined, page2()).earlierSteps).toBeUndefined();
   });
 });

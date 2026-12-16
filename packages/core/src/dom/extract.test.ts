@@ -158,3 +158,44 @@ describe("embeddedFrames", () => {
     expect(isCaptchaUrl("https://careers.acme.example/apply?ref=recaptcha-test")).toBe(false); // query strings do not count
   });
 });
+
+describe("extractFields: Workday-style widgets", () => {
+  it("treats split month / year boxes as one date field labelled by the group", () => {
+    const fields = setup(`
+      <h4>Work Experience 1</h4>
+      <label id="from-l">From<abbr>*</abbr></label>
+      <div role="group" aria-labelledby="from-l" data-automation-id="dateInputWrapper">
+        <input data-automation-id="dateSectionMonth-input" aria-label="Month" role="spinbutton">
+        <input data-automation-id="dateSectionYear-input" aria-label="Year" role="spinbutton">
+      </div>
+      <label for="to-m">To</label>
+      <div><input id="to-m" placeholder="MM"><input placeholder="YYYY"></div>
+      <label for="solo">Year you graduated</label><input id="solo" placeholder="YYYY">`);
+    expect(fields.map((f) => [f.label, f.dateParts, f.section])).toEqual([
+      ["From", ["month", "year"], "Work Experience 1"],
+      ["To", ["month", "year"], "Work Experience 1"],
+      ["Year you graduated", ["year"], "Work Experience 1"], // a lone year box is a one-part date
+    ]);
+    expect(fields[0]!.required).toBe(true);
+    // both boxes carry the same id, so the filler can find all parts
+    const parts = document.querySelectorAll(`[${FIELD_ATTR}="${fields[0]!.id}"]`);
+    expect(parts).toHaveLength(2);
+  });
+
+  it("extracts listbox buttons and search prompts as dropdowns, never submit buttons", () => {
+    const fields = setup(`
+      <label id="c-l">Country</label>
+      <button type="button" aria-haspopup="listbox" aria-labelledby="c-l">Select One</button>
+      <label id="d-l">Phone Device Type</label>
+      <button type="button" aria-haspopup="listbox" aria-labelledby="d-l">Mobile</button>
+      <label for="hear">How Did You Hear About Us?</label>
+      <div data-automation-id="multiSelectContainer"><input id="hear" data-automation-id="searchBox" placeholder="Search"></div>
+      <button type="submit" aria-haspopup="listbox">Submit</button>
+      <button type="button">Save and Continue</button>`);
+    expect(fields.map((f) => [f.label, f.widget, f.currentValue])).toEqual([
+      ["Country", "combobox", undefined], // "Select One" is a placeholder, not a value
+      ["Phone Device Type", "combobox", "Mobile"],
+      ["How Did You Hear About Us?", "combobox", undefined],
+    ]);
+  });
+});

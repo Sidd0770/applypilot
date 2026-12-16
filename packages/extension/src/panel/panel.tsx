@@ -356,6 +356,11 @@ function App() {
               <b style={{ color: STATUS_COLOR.fill }}>{c.done} filled</b> · <b style={{ color: STATUS_COLOR.review }}>{c.review} review</b> · <b style={{ color: STATUS_COLOR.missing }}>{c.missing} missing</b> · <b style={{ color: STATUS_COLOR.draft }}>{c.draft} open-ended</b>
             </span>
             {session.model && <span class="muted">model: {session.model}</span>}
+            {!!session.earlierSteps?.length && (
+              <span class="muted">
+                Page {session.earlierSteps.length + 1} of this application: the {session.earlierSteps.length} earlier page{session.earlierSteps.length > 1 ? "s are" : " is"} logged too.
+              </span>
+            )}
             {session.warnings.map((w) => (
               <div class="warn" key={w}>
                 {w}

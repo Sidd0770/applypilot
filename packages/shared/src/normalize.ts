@@ -105,6 +105,16 @@ export function matchOption(want: string | boolean, rawOptions: FieldOption[]): 
     return d ? { option: d, score: 0.95 } : null;
   }
 
+  // dialling codes ("+1" vs "United States of America (+1)"): only an unambiguous option counts
+  // (US and Canada share +1, so that is left to the user rather than guessed)
+  const dial = /^\+?(\d{1,4})$/.exec(want.trim());
+  if (dial) {
+    const code = new RegExp(`(^|[^\\d])\\+${dial[1]}(?!\\d)`);
+    const hits = options.filter((o) => code.test(o.label) || code.test(o.value));
+    if (hits.length === 1) return { option: hits[0]!, score: 0.9 };
+    if (hits.length > 1) return null;
+  }
+
   let best: OptionMatch | null = null;
   for (const o of options) {
     const l = canonical(o.label);

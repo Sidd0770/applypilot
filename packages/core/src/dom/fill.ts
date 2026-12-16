@@ -15,6 +15,8 @@ export interface FillItem {
   value: string | null;
   values?: string[];
   file?: FileData;
+  /** split date boxes (see ExtractedField.dateParts): value is "MM/YYYY"-style, one segment per part */
+  dateParts?: ExtractedField["dateParts"];
 }
 
 export interface FillResult {
@@ -33,6 +35,7 @@ export interface FillOptions {
 export function toFillItem(field: ExtractedField, p: Proposal, file?: FileData): FillItem {
   const item: FillItem = { fieldId: field.id, widget: field.widget, framePath: field.framePath, value: p.value };
   if (p.values) item.values = p.values;
+  if (field.dateParts) item.dateParts = field.dateParts;
   if (file) item.file = file;
   return item;
 }
@@ -176,12 +179,20 @@ function visibleOptions(el: Element): HTMLElement[] {
   return Array.from(scope.querySelectorAll<HTMLElement>("[role=option]")).filter((o) => o.getAttribute("aria-disabled") !== "true" && !o.closest("[hidden]"));
 }
 
-/** Custom dropdown (React-select / ARIA combobox): type to filter, wait for options, click the matching one. */
-async function fillCombobox(el: HTMLInputElement, value: string, timeoutMs: number): Promise<FillResult & { fieldId: "" }> {
-  const before = new Set(visibleOptions(el));
-  typeInto(el, value);
-  fire(el, "keydown", { key: "ArrowDown", bubbles: true } as KeyboardEventInit);
-  // wait until the list re-renders for what we typed (new option nodes), or settle after 300 ms
+/** Split date boxes: one segment of the value per input, in page order. */
+function fillDateParts(parts: HTMLInputElement[], kinds: NonNullable<FillItem["dateParts"]>, value: string): FillResult & { fieldId: "" } {
+  const segs = value.split("/");
+  if (segs.length !== kinds.length || parts.length !== kinds.length) return { fieldId: "", ok: false, reason: `date "${value}" does not fit ${kinds.join("/")} boxes` };
+  parts.forEach((el, i) => {
+    typeInto(el, segs[i]!);
+    blur(el);
+  });
+  const final = parts.map((p) => p.value).join("/");
+  const ok = final === value;
+  return { fieldId: "", ok, finalValue: final, ...(ok ? {} : { reason: "page changed or rejected the date" }) };
+}
+
+async function waitForOptions(el: Element, before: Set<HTMLElement>, timeoutMs: number): Promise<HTMLElement[]> {
   let options: HTMLElement[] = [];
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
@@ -190,6 +201,46 @@ async function fillCombobox(el: HTMLInputElement, value: string, timeoutMs: numb
     if (options.length && (fresh || Date.now() - start > 300)) break;
     await sleep(40);
   }
+  return options;
+}
+
+/**
+ * Button that opens a listbox (Workday "Select One"). The button is never clicked: it is focused and
+ * opened with the keyboard (ArrowDown, as ARIA listbox buttons support), then the matching option is clicked.
+ */
+async function fillListboxButton(el: HTMLElement, value: string, timeoutMs: number): Promise<FillResult & { fieldId: "" }> {
+  const before = new Set(visibleOptions(el));
+  el.focus();
+  fire(el, "keydown", { key: "ArrowDown", code: "ArrowDown", bubbles: true } as KeyboardEventInit);
+  let options = await waitForOptions(el, before, Math.min(timeoutMs, 600));
+  if (!options.length) {
+    fire(el, "keydown", { key: "Enter", code: "Enter", bubbles: true } as KeyboardEventInit);
+    options = await waitForOptions(el, before, timeoutMs);
+  }
+  const asOptions: FieldOption[] = options.map((o, i) => ({ value: String(i), label: (o.textContent ?? "").trim() }));
+  const hit = matchOption(value, asOptions);
+  if (!hit) {
+    fire(el, "keydown", { key: "Escape", code: "Escape", bubbles: true } as KeyboardEventInit);
+    return { fieldId: "", ok: false, reason: options.length ? `no dropdown option matches "${value}"` : "dropdown did not open from the keyboard" };
+  }
+  const opt = options[Number(hit.option.value)]!;
+  assertSafeClick(opt);
+  for (const t of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) fire(opt, t);
+  await sleep(0);
+  const shown = (el.textContent ?? "").replace(/\s+/g, " ").trim();
+  const ok = shown.includes(hit.option.label);
+  return { fieldId: "", ok, finalValue: shown, ...(ok ? {} : { reason: "the dropdown did not keep the choice" }) };
+}
+
+/** Custom dropdown (React-select / ARIA combobox): type to filter, wait for options, click the matching one. */
+async function fillCombobox(el: HTMLInputElement, value: string, timeoutMs: number): Promise<FillResult & { fieldId: "" }> {
+  const before = new Set(visibleOptions(el));
+  typeInto(el, value);
+  fire(el, "keydown", { key: "ArrowDown", bubbles: true } as KeyboardEventInit);
+  // Workday search prompts search on Enter (a synthetic keydown cannot submit a form)
+  if (el.matches("input[data-automation-id=searchBox]")) fire(el, "keydown", { key: "Enter", code: "Enter", bubbles: true } as KeyboardEventInit);
+  // wait until the list re-renders for what we typed (new option nodes), or settle after 300 ms
+  const options = await waitForOptions(el, before, timeoutMs);
   const asOptions: FieldOption[] = options.map((o, i) => ({ value: String(i), label: (o.textContent ?? "").trim() }));
   const hit = matchOption(value, asOptions);
   if (!hit) {
@@ -237,6 +288,10 @@ async function fillOne(doc: Document, item: FillItem, opts: FillOptions): Promis
     return { ...fillChoices(members as HTMLInputElement[], item.values ?? [], false), fieldId: item.fieldId };
   }
   if (item.value === null) return fail("no value to fill");
+  if (item.dateParts?.length) return { ...fillDateParts(members as HTMLInputElement[], item.dateParts, item.value), fieldId: item.fieldId };
+  if (item.widget === "combobox" && el.tagName === "BUTTON") {
+    return { ...(await fillListboxButton(el as HTMLElement, item.value, opts.comboboxTimeoutMs ?? 1500)), fieldId: item.fieldId };
+  }
   switch (item.widget) {
     case "select":
       return { ...fillSelect(el as HTMLSelectElement, item.value), fieldId: item.fieldId };

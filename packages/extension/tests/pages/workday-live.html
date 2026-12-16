@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>My Information - Careers at Initech</title>
+<style> [role=listbox] { border: 1px solid #ccc; padding: 4px; list-style: none; margin: 0 } .pill { background: #eef; padding: 2px 6px } </style>
+</head>
+<body>
+<!-- Live stand-in for Workday's widgets. State changes only through events, like the real app:
+     - "Select One" buttons open a listbox portal (rendered async) on ArrowDown / Enter / Space or click;
+     - search prompts search on Enter and show matching options;
+     - dates are separate Month / Year boxes; education uses lone Year boxes.
+     Clicking "Add Another" or "Save and Continue" is recorded in window.__appButtonClicks. -->
+<div data-automation-id="applyFlowPage">
+  <h2>My Information</h2>
+  <label id="country-l">Country*</label>
+  <button type="button" id="country" data-automation-id="countryDropdown" aria-haspopup="listbox" aria-labelledby="country-l" data-key="country" data-options="Canada|India|United Kingdom|United States of America">Select One</button>
+
+  <h3>Address</h3>
+  <label id="state-l">State</label>
+  <button type="button" id="state" aria-haspopup="listbox" aria-labelledby="state-l" data-key="state" data-options="California|New York|Texas|Washington">Select One</button>
+
+  <h3>Phone</h3>
+  <label id="device-l">Phone Device Type*</label>
+  <button type="button" id="device" aria-haspopup="listbox" aria-labelledby="device-l" data-key="device" data-options="Home|Mobile|Work">Select One</button>
+  <label for="phoneCode">Country Phone Code*</label>
+  <div data-automation-id="multiSelectContainer"><input id="phoneCode" data-automation-id="searchBox" placeholder="Search" data-key="phoneCode" data-options="India (+91)|United Kingdom (+44)|United States of America (+1)"></div>
+
+  <h3>How Did You Hear About Us?</h3>
+  <label for="source">How Did You Hear About Us?*</label>
+  <div data-automation-id="multiSelectContainer"><input id="source" data-automation-id="searchBox" placeholder="Search" data-key="source" data-options="Company Website|Indeed|LinkedIn|Referral"></div>
+
+  <h2>My Experience</h2>
+  <h3>Work Experience</h3>
+  <h4>Work Experience 1</h4>
+  <label for="we1-title">Job Title*</label><input id="we1-title" data-key="we1Title">
+  <label for="we1-company">Company*</label><input id="we1-company" data-key="we1Company">
+  <label id="we1-from-l">From*</label>
+  <div data-automation-id="dateInputWrapper" role="group" aria-labelledby="we1-from-l">
+    <input data-automation-id="dateSectionMonth-input" aria-label="Month" placeholder="MM" data-key="we1FromMonth">
+    <input data-automation-id="dateSectionYear-input" aria-label="Year" placeholder="YYYY" data-key="we1FromYear">
+  </div>
+  <label id="we1-to-l">To*</label>
+  <div data-automation-id="dateInputWrapper" role="group" aria-labelledby="we1-to-l">
+    <input data-automation-id="dateSectionMonth-input" aria-label="Month" placeholder="MM" data-key="we1ToMonth">
+    <input data-automation-id="dateSectionYear-input" aria-label="Year" placeholder="YYYY" data-key="we1ToYear">
+  </div>
+  <button type="button" id="addAnother" class="app-btn">Add Another</button>
+
+  <h3>Education</h3>
+  <h4>Education 1</h4>
+  <label for="ed1-school">School or University*</label><input id="ed1-school" data-key="school">
+  <label id="degree-l">Degree*</label>
+  <button type="button" id="degree" aria-haspopup="listbox" aria-labelledby="degree-l" data-key="degree" data-options="Associate's|Bachelor's|Master's|Doctorate">Select One</button>
+  <label for="ed1-from">From</label><input id="ed1-from" data-automation-id="dateSectionYear-input" aria-label="Year" placeholder="YYYY" data-key="edFrom">
+  <label for="ed1-to">To (Actual or Expected)</label><input id="ed1-to" data-automation-id="dateSectionYear-input" aria-label="Year" placeholder="YYYY" data-key="edTo">
+
+  <button type="button" id="next" class="app-btn">Save and Continue</button>
+</div>
+<pre id="state"></pre>
+<script>
+  const state = {};
+  const show = () => (document.getElementById("state").textContent = JSON.stringify(state));
+  window.__appButtonClicks = 0;
+  document.querySelectorAll(".app-btn").forEach((b) => b.addEventListener("click", () => window.__appButtonClicks++));
+
+  // text boxes: state only from input events (a plain .value assignment is ignored)
+  document.querySelectorAll("input[data-key]:not([data-automation-id=searchBox])").forEach((el) =>
+    el.addEventListener("input", () => { state[el.dataset.key] = el.value; show(); }));
+
+  let open = null;
+  function closeList() { open?.list.remove(); open?.owner.setAttribute("aria-expanded", "false"); open = null; }
+  function openList(owner, labels, onPick) {
+    closeList();
+    const list = document.createElement("ul");
+    list.setAttribute("role", "listbox");
+    list.id = owner.id + "-list";
+    owner.setAttribute("aria-controls", list.id);
+    owner.setAttribute("aria-expanded", "true");
+    document.body.appendChild(list); // portal, like Workday
+    open = { owner, list };
+    setTimeout(() => { // options render asynchronously
+      if (!labels.length) { list.innerHTML = "<li>No Items.</li>"; return; }
+      for (const l of labels) {
+        const li = document.createElement("li");
+        li.setAttribute("role", "option");
+        li.textContent = l;
+        li.addEventListener("click", () => { onPick(l); closeList(); show(); });
+        list.appendChild(li);
+      }
+    }, 80);
+  }
+
+  document.querySelectorAll("button[aria-haspopup=listbox]").forEach((btn) => {
+    const labels = btn.dataset.options.split("|");
+    const pick = (l) => { state[btn.dataset.key] = l; btn.textContent = l; };
+    btn.addEventListener("click", () => openList(btn, labels, pick));
+    btn.addEventListener("keydown", (e) => { if (["ArrowDown", "Enter", " "].includes(e.key)) openList(btn, labels, pick); });
+  });
+
+  document.querySelectorAll("input[data-automation-id=searchBox]").forEach((inp) => {
+    const labels = inp.dataset.options.split("|");
+    inp.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const q = inp.value.trim().toLowerCase();
+      openList(inp, labels.filter((l) => l.toLowerCase().includes(q)), (l) => {
+        state[inp.dataset.key] = l;
+        inp.value = "";
+        inp.insertAdjacentHTML("beforebegin", `<span class="pill">${l}</span>`);
+      });
+    });
+  });
+  show();
+</script>
+</body>
+</html>

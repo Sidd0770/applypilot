@@ -114,4 +114,12 @@ describe("formatDateForField", () => {
     expect(formatDateForField("2025-07-01", f({ inputType: "date" }))).toBe("2025-07-01");
     expect(formatDateForField("not a date", f({}))).toBe("not a date");
   });
+
+  it("splits dates over month / day / year boxes, and refuses a day the profile does not have", () => {
+    expect(formatDateForField("2024-05", f({ dateParts: ["month", "year"] }))).toBe("05/2024");
+    expect(formatDateForField("2025-07-01", f({ dateParts: ["month", "year"] }))).toBe("07/2025");
+    expect(formatDateForField("2025-07-01", f({ dateParts: ["day", "month", "year"] }))).toBe("01/07/2025");
+    expect(formatDateForField("2024-05", f({ dateParts: ["month", "day", "year"] }))).toBeNull();
+    expect(formatDateForField("2025-05", f({ dateParts: ["year"] }))).toBe("2025");
+  });
 });

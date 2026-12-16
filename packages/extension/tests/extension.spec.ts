@@ -376,3 +376,52 @@ test("embedded form from a site not allowed yet: nothing read there, panel asks 
   await expect(panel.getByRole("status")).toContainText("embedded from ats.test");
   await expect(panel.getByRole("button", { name: /^Allow ats\.test:\d+ and fill$/ })).toBeVisible();
 });
+
+// ---------------- Phase 7: Workday ----------------
+
+/** earlier tests replace the profile (resume import): start these from the full persona again */
+async function resetPersona() {
+  const r = await fetch(`${backendUrl}/profile`, { method: "PUT", headers: { ...authed(), "content-type": "application/json" }, body: JSON.stringify(persona) });
+  expect(r.ok).toBe(true);
+}
+
+test("Workday: warns when the profile has more jobs than the page has blocks (never clicks Add Another)", async () => {
+  await resetPersona();
+  const page = await context.newPage();
+  await installSafetySpy(page);
+  await page.goto(formUrl("workday-hard"));
+  const { session } = await fillTab(page.url());
+  expect(session.warnings.join(" ")).toMatch(/2 jobs but this page has room for 1.*Add Another/);
+  expect(await readControl(page, "#workExperience-1--startDate-month")).toBe("05");
+  expect(await readControl(page, "#workExperience-1--startDate-year")).toBe("2024");
+  expect(await readControl(page, "#education-1--lastYearAttended")).toBe("2025");
+  expect(await safetyCounters(page)).toEqual({ submits: 0, buttonClicks: 0 });
+
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extId()}/sidepanel.html?tabId=${session.tabId}`);
+  await expect(panel.getByText(/room for 1/)).toBeVisible();
+});
+
+test("multi-page application: each page is filled on its own, the log covers all pages", async () => {
+  await resetPersona();
+  const page = await context.newPage();
+  const url = (step: number) => `${site.base}/pages/wizard.html?tab=w${opened}&step=${step}`;
+  ++opened;
+  await page.goto(url(1));
+  await fillTab(page.url());
+  expect(await readControl(page, "#fn")).toBe("Jordan");
+
+  await page.goto(url(2)); // the user clicked "Save and Continue" themselves
+  const { session } = await fillTab(page.url());
+  expect(await readControl(page, "#jt")).toBe("Machine Learning Intern");
+  expect(session.earlierSteps).toHaveLength(1);
+
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extId()}/sidepanel.html?tabId=${session.tabId}`);
+  await expect(panel.getByText(/Page 2 of this application/)).toBeVisible();
+  await panel.getByRole("button", { name: /log this application/ }).click();
+  await expect(panel.getByText(/Logged \(#\d+\)/)).toBeVisible();
+  const [latest] = await fetch(`${backendUrl}/log?limit=1`, { headers: authed() }).then((r) => r.json());
+  expect(latest.entry.final).toContainEqual(expect.objectContaining({ fieldId: expect.stringMatching(/^s1:/), value: "Jordan" }));
+  expect(latest.entry.final).toContainEqual(expect.objectContaining({ fieldId: expect.stringMatching(/^s2:/), value: "Machine Learning Intern" }));
+});

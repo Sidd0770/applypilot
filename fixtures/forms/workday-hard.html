@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>My Information - Careers at Initech</title></head>
+<body>
+<!-- Modeled on Workday's harder widgets: "Select One" buttons that open a listbox (options are rendered only
+     when opened), searchable "prompt" pickers, dates split into Month / Year boxes, lone Year boxes for
+     education, a single Work Experience block while the profile has more jobs, and page buttons
+     (Add Another, Save and Continue) that must never be touched. -->
+<div data-automation-id="applyFlowPage">
+  <h2 data-automation-id="pageHeader">My Information</h2>
+
+  <div data-automation-id="formField-countryDropdown">
+    <label id="country-label">Country<abbr title="required">*</abbr></label>
+    <button type="button" id="country" data-automation-id="countryDropdown" aria-haspopup="listbox" aria-labelledby="country-label">Select One</button>
+  </div>
+
+  <h3>Legal Name</h3>
+  <div data-automation-id="formField-legalNameSection_firstName">
+    <label for="legalNameSection_firstName">First Name<abbr title="required">*</abbr></label>
+    <input type="text" id="legalNameSection_firstName" data-automation-id="legalNameSection_firstName" aria-required="true">
+  </div>
+  <div data-automation-id="formField-legalNameSection_lastName">
+    <label for="legalNameSection_lastName">Last Name<abbr title="required">*</abbr></label>
+    <input type="text" id="legalNameSection_lastName" data-automation-id="legalNameSection_lastName" aria-required="true">
+  </div>
+
+  <h3>Address</h3>
+  <div data-automation-id="formField-addressSection_addressLine1">
+    <label for="addressSection_addressLine1">Address Line 1</label>
+    <input type="text" id="addressSection_addressLine1" data-automation-id="addressSection_addressLine1">
+  </div>
+  <div data-automation-id="formField-addressSection_city">
+    <label for="addressSection_city">City</label>
+    <input type="text" id="addressSection_city" data-automation-id="addressSection_city">
+  </div>
+  <div data-automation-id="formField-addressSection_countryRegion">
+    <label id="state-label">State</label>
+    <button type="button" id="state" data-automation-id="addressSection_countryRegion" aria-haspopup="listbox" aria-labelledby="state-label">Select One</button>
+  </div>
+  <div data-automation-id="formField-addressSection_postalCode">
+    <label for="addressSection_postalCode">Postal Code</label>
+    <input type="text" id="addressSection_postalCode" data-automation-id="addressSection_postalCode">
+  </div>
+
+  <h3>Phone</h3>
+  <div data-automation-id="formField-phone-device-type">
+    <label id="device-label">Phone Device Type<abbr title="required">*</abbr></label>
+    <button type="button" id="phoneDeviceType" data-automation-id="phone-device-type" aria-haspopup="listbox" aria-labelledby="device-label">Select One</button>
+  </div>
+  <div data-automation-id="formField-countryPhoneCode">
+    <label for="countryPhoneCode">Country Phone Code<abbr title="required">*</abbr></label>
+    <div data-automation-id="multiSelectContainer"><input type="text" id="countryPhoneCode" data-automation-id="searchBox" placeholder="Search"></div>
+  </div>
+  <div data-automation-id="formField-phone-number">
+    <label for="phoneNumber">Phone Number<abbr title="required">*</abbr></label>
+    <input type="text" id="phoneNumber" data-automation-id="phone-number" aria-required="true">
+  </div>
+
+  <h3>How Did You Hear About Us?</h3>
+  <div data-automation-id="formField-source">
+    <label for="source">How Did You Hear About Us?<abbr title="required">*</abbr></label>
+    <div data-automation-id="multiSelectContainer"><input type="text" id="source" data-automation-id="searchBox" placeholder="Search"></div>
+  </div>
+
+  <h2>My Experience</h2>
+  <div data-automation-id="workExperienceSection">
+    <h3>Work Experience</h3>
+    <div data-automation-id="workExperience-1">
+      <h4>Work Experience 1</h4>
+      <div data-automation-id="formField-jobTitle">
+        <label for="workExperience-1--jobTitle">Job Title<abbr title="required">*</abbr></label>
+        <input type="text" id="workExperience-1--jobTitle" data-automation-id="jobTitle" aria-required="true">
+      </div>
+      <div data-automation-id="formField-companyName">
+        <label for="workExperience-1--companyName">Company<abbr title="required">*</abbr></label>
+        <input type="text" id="workExperience-1--companyName" data-automation-id="company" aria-required="true">
+      </div>
+      <div data-automation-id="formField-currentlyWorkHere">
+        <input type="checkbox" id="workExperience-1--currentlyWorkHere" data-automation-id="currentlyWorkHere">
+        <label for="workExperience-1--currentlyWorkHere">I currently work here</label>
+      </div>
+      <div data-automation-id="formField-startDate">
+        <label id="we1-from">From<abbr title="required">*</abbr></label>
+        <div data-automation-id="dateInputWrapper" role="group" aria-labelledby="we1-from">
+          <input type="text" id="workExperience-1--startDate-month" data-automation-id="dateSectionMonth-input" aria-label="Month" role="spinbutton" placeholder="MM">
+          <input type="text" id="workExperience-1--startDate-year" data-automation-id="dateSectionYear-input" aria-label="Year" role="spinbutton" placeholder="YYYY">
+        </div>
+      </div>
+      <div data-automation-id="formField-endDate">
+        <label id="we1-to">To<abbr title="required">*</abbr></label>
+        <div data-automation-id="dateInputWrapper" role="group" aria-labelledby="we1-to">
+          <input type="text" id="workExperience-1--endDate-month" data-automation-id="dateSectionMonth-input" aria-label="Month" role="spinbutton" placeholder="MM">
+          <input type="text" id="workExperience-1--endDate-year" data-automation-id="dateSectionYear-input" aria-label="Year" role="spinbutton" placeholder="YYYY">
+        </div>
+      </div>
+    </div>
+    <button type="button" id="addWork" data-automation-id="Add Another">Add Another</button>
+  </div>
+
+  <div data-automation-id="educationSection">
+    <h3>Education</h3>
+    <div data-automation-id="education-1">
+      <h4>Education 1</h4>
+      <div data-automation-id="formField-school">
+        <label for="education-1--school">School or University<abbr title="required">*</abbr></label>
+        <input type="text" id="education-1--school" data-automation-id="school" aria-required="true">
+      </div>
+      <div data-automation-id="formField-degree">
+        <label id="degree-label">Degree<abbr title="required">*</abbr></label>
+        <button type="button" id="education-1--degree" data-automation-id="degree" aria-haspopup="listbox" aria-labelledby="degree-label">Select One</button>
+      </div>
+      <div data-automation-id="formField-firstYearAttended">
+        <label for="education-1--firstYearAttended">From</label>
+        <input type="text" id="education-1--firstYearAttended" data-automation-id="dateSectionYear-input" aria-label="Year" role="spinbutton" placeholder="YYYY">
+      </div>
+      <div data-automation-id="formField-lastYearAttended">
+        <label for="education-1--lastYearAttended">To (Actual or Expected)</label>
+        <input type="text" id="education-1--lastYearAttended" data-automation-id="dateSectionYear-input" aria-label="Year" role="spinbutton" placeholder="YYYY">
+      </div>
+    </div>
+  </div>
+
+  <div data-automation-id="pageFooter">
+    <button type="button" id="next" data-automation-id="bottom-navigation-next-button">Save and Continue</button>
+  </div>
+</div>
+</body>
+</html>

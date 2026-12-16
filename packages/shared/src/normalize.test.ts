@@ -22,6 +22,15 @@ describe("canonical", () => {
 });
 
 describe("matchOption", () => {
+  it("matches dialling codes only when exactly one option has that code", () => {
+    const o = (l: string) => ({ value: l, label: l });
+    const codes = [o("India (+91)"), o("United Kingdom (+44)"), o("United States of America (+1)")];
+    expect(matchOption("+1", codes)?.option.label).toBe("United States of America (+1)");
+    expect(matchOption("+44", codes)?.option.label).toBe("United Kingdom (+44)");
+    expect(matchOption("+1", [...codes, o("Canada (+1)")])).toBeNull(); // ambiguous: left to the user
+    expect(matchOption("+4", codes)).toBeNull(); // +4 is not +44
+  });
+
   it("maps booleans to Yes/No and ignores placeholders", () => {
     expect(matchOption(true, yn)?.option.value).toBe("1");
     expect(matchOption(false, yn)?.option.value).toBe("0");

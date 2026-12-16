@@ -37,6 +37,8 @@ export const ExtractedFieldSchema = z.object({
   /** helper / description text near the field (truncated) */
   helpText: z.string().optional(),
   maxLength: z.number().int().positive().optional(),
+  /** a date split over several inputs (Workday month / year boxes), in page order; all parts share the field id */
+  dateParts: z.array(z.enum(["month", "day", "year"])).optional(),
   /** frame path: indices of same-origin iframes from the top document; [] = top */
   framePath: z.array(z.number().int()).default([]),
   /** Chrome frame id of the document the field was extracted from (cross-origin iframes); absent = top frame */

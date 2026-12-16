@@ -76,7 +76,7 @@ const LABEL_RULES: LabelRule[] = [
   // contact
   { key: "contact.email", re: /\be ?mail\b/ },
   // "Mobile number (with country code)" is a phone number, not a country-code field
-  { key: "contact.phoneCountryCode", re: /^(?!.*\b(number|no)\b).*(\b(phone )?country code\b|\bdialing code\b)/ },
+  { key: "contact.phoneCountryCode", re: /^(?!.*\b(number|no)\b).*(\b(phone )?country (phone )?code\b|\bdialing code\b)/ },
   { key: "contact.phone", re: /\b(phone|mobile|cell|telephone)\b/ },
 
   // links
@@ -129,8 +129,8 @@ const INDEXED_RULES: Record<"experience" | "education" | "projects", [string, Re
     ["degree", /\bdegree\b/],
     ["major", /\bfield of study\b|\bmajor\b|\bdiscipline\b/],
     ["gpa", /\bgpa\b|\bgrade\b|\boverall result\b/],
-    ["startDate", /^(from|start|start date)$/],
-    ["endDate", /^(to|end|end date|graduation date)$/],
+    ["startDate", /^(from|start|start date)( actual or expected)?$/],
+    ["endDate", /^(to|end|end date|graduation date)( actual or expected)?$/],
   ],
   projects: [
     ["name", /\bproject (name|title)\b|^(name|title)$/],
@@ -147,6 +147,8 @@ function sectionGroup(section: string | undefined): "experience" | "education" |
   if (/\bprojects?\b/.test(s)) return "projects";
   return undefined;
 }
+
+const NOT_A_VALUE_RE = /\b(phone |device )type\b|\bphone extension\b/;
 
 const CONSENT_RE = /\b(i agree|i consent|i acknowledge|i certify|i confirm|i understand|privacy (policy|notice)|terms (and|&) conditions|terms of (use|service)|gdpr)\b/;
 const OPEN_ENDED_RE = /^(why|how|what|describe|tell us|explain|share|please (describe|explain|share|tell))\b|\bcover letter\b|\badditional information\b|\banything else\b/;
@@ -203,7 +205,9 @@ export function applyRules(field: ExtractedField, tracker: IndexTracker = new In
     }
   }
 
-  // 3. label synonyms
+  // 3. label synonyms. Some labels look like a profile field but ask about something else
+  //    ("Phone Device Type" is Mobile / Home, not the number): no rule, so they are never auto-filled.
+  if (NOT_A_VALUE_RE.test(label)) return null;
   const yesNoQuestion = isYesNoQuestion(label);
   for (const r of LABEL_RULES) {
     if (r.widgets && !r.widgets.includes(field.widget)) continue;

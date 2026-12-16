@@ -93,3 +93,38 @@ test("refuses passwords and consent checkboxes even if asked", async ({ page }) 
   await expect(page.locator("#p")).toHaveValue("");
   await expect(page.locator("#c")).not.toBeChecked();
 });
+
+// ---------------- Phase 7: Workday-style widgets ----------------
+
+test("Workday-style page: listbox buttons opened by keyboard, search prompts, split dates, lone year boxes", async ({ page }) => {
+  await installSafetySpy(page);
+  await page.goto(`${base}/pages/workday-live.html`);
+  await page.addScriptTag({ url: `${base}/harness/harness.js` });
+  const { fields, proposals, results } = await runPipelineInPage(page, { fillReview: true });
+
+  const failed = results.filter((r: { ok: boolean }) => !r.ok);
+  expect(failed).toEqual([]);
+  expect(await appState(page)).toEqual({
+    country: "United States of America",
+    state: "Texas",
+    phoneCode: "United States of America (+1)",
+    source: "LinkedIn", // saved answer, offered for review (filled here because the test fills review items)
+    we1Title: "Machine Learning Intern",
+    we1Company: "Lumen Analytics",
+    we1FromMonth: "05",
+    we1FromYear: "2024",
+    we1ToMonth: "08",
+    we1ToYear: "2024",
+    school: "University of Texas at Austin",
+    degree: "Bachelor's",
+    edFrom: "2021",
+    edTo: "2025",
+  }); // no "device": Phone Device Type is not in the profile and never gets the phone number
+
+  const device = fields.find((f: { label: string }) => f.label === "Phone Device Type");
+  expect(proposals.find((p: { fieldId: string }) => p.fieldId === device.id)).toMatchObject({ value: null, status: "missing" });
+
+  // buttons were opened with the keyboard, never clicked; page buttons untouched
+  expect(await safetyCounters(page)).toEqual({ submits: 0, buttonClicks: 0 });
+  expect(await page.evaluate(() => (window as unknown as { __appButtonClicks: number }).__appButtonClicks)).toBe(0);
+});

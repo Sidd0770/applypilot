@@ -1,6 +1,7 @@
 import { toFillItem, type FillItem, type FillResult } from "@applypilot/core/dom";
 import type { MapFieldsResponse, Profile } from "@applypilot/shared";
 import { api, getSettings, loadDocument } from "../lib/backend";
+import { carryOver } from "../panel/model";
 import { byFrame, frameOf, idPrefixFor, mergeFrames, TOP_FRAME, type FrameExtract } from "../lib/frames";
 import { DEFAULT_SETTINGS, sessionKey, type ContentError, type ContentRequest, type ExtractResponse, type FillResponse, type FillSession, type WorkerRequest } from "../messages";
 
@@ -108,8 +109,11 @@ export async function runFill(tabId: number): Promise<FillSession> {
     ...(page.platform ? { platform: page.platform } : {}),
     page: { title: page.title, ...(page.jobDescription ? { jobDescription: page.jobDescription } : {}) },
   };
-  await chrome.storage.session.set({ [sessionKey(tabId)]: session });
-  return session;
+  const key = sessionKey(tabId);
+  const prev = (await chrome.storage.session.get(key))[key] as FillSession | undefined;
+  const stored = carryOver(prev, session);
+  await chrome.storage.session.set({ [key]: stored });
+  return stored;
 }
 
 async function runFillSafely(tabId: number | undefined): Promise<{ error?: string }> {

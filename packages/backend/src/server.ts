@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { performance } from "node:perf_hooks";
-import { mapFields, type KeyMapper, type PipelineOptions } from "@applypilot/core";
+import { mapFields, repeatBlockWarnings, type KeyMapper, type PipelineOptions } from "@applypilot/core";
 import { AnswerBankEntrySchema, DraftRequestSchema, MapFieldsRequestSchema, type DraftResponse, type MapFieldsResponse, type ResumeParseResponse } from "@applypilot/shared";
 import Fastify, { type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
@@ -119,6 +119,7 @@ export function buildServer({ db, token, logger = false, getMapper, getLlm }: Se
     }
     const proposals = await mapFields(body.fields, profile, opts);
     if (proposals.some((p) => p.reason?.startsWith("model error"))) warnings.push("local model failed for some fields (is Ollama running?)");
+    warnings.push(...repeatBlockWarnings(proposals, profile));
     const byStatus: Record<string, number> = {};
     for (const p of proposals) byStatus[p.status] = (byStatus[p.status] ?? 0) + 1;
     const res: MapFieldsResponse = { proposals, stats: { total: proposals.length, byStatus, ms: performance.now() - t0 }, warnings };

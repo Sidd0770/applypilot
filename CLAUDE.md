@@ -101,6 +101,22 @@ Data dir: `APPLYPILOT_DATA_DIR` (default `<repo>/.data`, gitignored).
 - E2E uses `--host-resolver-rules=MAP ats.test 127.0.0.1` as an origin without permission; `localhost` (in
   host_permissions for the backend) stands in for an allowed embed origin. The permission prompt itself is not automatable.
 
+## Workday (Phase 7)
+
+- Listbox buttons (`button[aria-haspopup=listbox]`, "Select One") are `combobox` fields. The filler never clicks them:
+  focus + keydown ArrowDown (then Enter) → wait for `[role=option]` → `matchOption` → click the option. Searchable
+  prompts (`input[data-automation-id=searchBox]`) are comboboxes that also get a synthetic Enter (cannot submit).
+- Split dates: Month / Day / Year boxes (`dateSection*-input`, aria-label Month/Year, placeholder MM/YYYY) are one field
+  with `dateParts`; all boxes share the id; value is "MM/YYYY" in part order; a lone Year box is `dateParts: ["year"]`.
+  A day box with a month-only profile date → `review` (no invented precision).
+- `NOT_A_VALUE_RE` in rules: labels like "Phone Device Type" get no rule (they used to receive the phone number).
+- `matchOption`: dialling codes match only when exactly one option has the code (+1 US/Canada → left to the user).
+- `repeatBlockWarnings` (core): profile has more jobs / schools than the page has blocks → warning asking the user to
+  click "Add Another" (we never click page buttons).
+- Wizard: `carryOver` (panel/model.ts) keeps the previous page as `earlierSteps` when the same tab, origin and path
+  get a new set of fields and the application was not logged yet; `logEntry` prefixes ids per page (`s1:f3`).
+- Live stand-in page: `extension/tests/pages/workday-live.html`; eval fixture: `fixtures/forms/workday-hard.html`.
+
 ## Resume import + drafting (Phase 5)
 
 - `backend/src/resume/`: `resumeText` (unpdf / mammoth / txt, detected by magic bytes) → `splitSections` →

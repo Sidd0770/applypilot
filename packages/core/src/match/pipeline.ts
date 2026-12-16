@@ -45,6 +45,13 @@ export function formatDateForField(v: string, field: ExtractedField): string | n
   const m = MONTH_RE.exec(v);
   const d = DAY_RE.exec(v);
   if (!m && !d) return v;
+  if (field.dateParts?.length) {
+    // split boxes: one value per part in page order, joined with "/" (the filler splits it again)
+    if (field.dateParts.includes("day") && !d) return null;
+    const year = (m ?? d)![1]!;
+    const month = (m ?? d)![2]!;
+    return field.dateParts.map((part) => (part === "year" ? year : part === "month" ? month : d![3]!)).join("/");
+  }
   const ph = (field.placeholder ?? "").toUpperCase();
   if (field.inputType === "date") return d ? v : null; // a month-only date cannot fill a day picker
   if (field.inputType === "month") return m ? v : d ? `${d[1]}-${d[2]}` : v;
