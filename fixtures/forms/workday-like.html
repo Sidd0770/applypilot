@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>My Experience - Careers at Umbrella Corp</title></head>
+<body>
+<!-- Modeled on Workday's "My Experience" step: data-automation-id attributes, labels in sibling
+     elements linked by for/id, repeated "Work Experience N" blocks, education block, skills. -->
+<div data-automation-id="applyFlowPage">
+  <h2 data-automation-id="pageHeader">My Experience</h2>
+
+  <div data-automation-id="workExperienceSection" role="group" aria-labelledby="we-heading">
+    <h3 id="we-heading">Work Experience</h3>
+
+    <div data-automation-id="workExperience-1" role="group" aria-labelledby="we1-title">
+      <h4 id="we1-title">Work Experience 1</h4>
+      <div data-automation-id="formField-jobTitle">
+        <label for="workExperience-1--jobTitle">Job Title<abbr title="required">*</abbr></label>
+        <input type="text" id="workExperience-1--jobTitle" data-automation-id="jobTitle" aria-required="true">
+      </div>
+      <div data-automation-id="formField-companyName">
+        <label for="workExperience-1--companyName">Company<abbr title="required">*</abbr></label>
+        <input type="text" id="workExperience-1--companyName" data-automation-id="company" aria-required="true">
+      </div>
+      <div data-automation-id="formField-location">
+        <label for="workExperience-1--location">Location</label>
+        <input type="text" id="workExperience-1--location" data-automation-id="location">
+      </div>
+      <div data-automation-id="formField-startDate">
+        <label for="workExperience-1--startDate">From</label>
+        <input type="text" id="workExperience-1--startDate" data-automation-id="dateSectionMonth-input" placeholder="MM/YYYY">
+      </div>
+      <div data-automation-id="formField-endDate">
+        <label for="workExperience-1--endDate">To</label>
+        <input type="text" id="workExperience-1--endDate" data-automation-id="dateSectionMonth-input" placeholder="MM/YYYY">
+      </div>
+      <div data-automation-id="formField-roleDescription">
+        <label for="workExperience-1--roleDescription">Role Description</label>
+        <textarea id="workExperience-1--roleDescription" data-automation-id="description"></textarea>
+      </div>
+    </div>
+
+    <div data-automation-id="workExperience-2" role="group" aria-labelledby="we2-title">
+      <h4 id="we2-title">Work Experience 2</h4>
+      <div data-automation-id="formField-jobTitle">
+        <label for="workExperience-2--jobTitle">Job Title<abbr title="required">*</abbr></label>
+        <input type="text" id="workExperience-2--jobTitle" data-automation-id="jobTitle" aria-required="true">
+      </div>
+      <div data-automation-id="formField-companyName">
+        <label for="workExperience-2--companyName">Company<abbr title="required">*</abbr></label>
+        <input type="text" id="workExperience-2--companyName" data-automation-id="company" aria-required="true">
+      </div>
+      <div data-automation-id="formField-location">
+        <label for="workExperience-2--location">Location</label>
+        <input type="text" id="workExperience-2--location" data-automation-id="location">
+      </div>
+    </div>
+    <button type="button" data-automation-id="Add Another">Add Another</button>
+  </div>
+
+  <div data-automation-id="educationSection" role="group" aria-labelledby="ed-heading">
+    <h3 id="ed-heading">Education</h3>
+    <div data-automation-id="education-1">
+      <h4>Education 1</h4>
+      <div data-automation-id="formField-schoolName">
+        <label for="education-1--schoolName">School or University<abbr title="required">*</abbr></label>
+        <input type="text" id="education-1--schoolName" data-automation-id="school" aria-required="true">
+      </div>
+      <div data-automation-id="formField-degree">
+        <label for="education-1--degree">Degree</label>
+        <select id="education-1--degree" data-automation-id="degree">
+          <option value="">Select One</option>
+          <option value="d1">High School Diploma</option>
+          <option value="d2">Associate's</option>
+          <option value="d3">Bachelor's</option>
+          <option value="d4">Master's</option>
+          <option value="d5">Doctorate</option>
+        </select>
+      </div>
+      <div data-automation-id="formField-fieldOfStudy">
+        <label for="education-1--fieldOfStudy">Field of Study</label>
+        <input type="text" id="education-1--fieldOfStudy" data-automation-id="fieldOfStudy">
+      </div>
+      <div data-automation-id="formField-gpa">
+        <label for="education-1--gradeAverage">Overall Result (GPA)</label>
+        <input type="text" id="education-1--gradeAverage" data-automation-id="gpa">
+      </div>
+    </div>
+  </div>
+
+  <div data-automation-id="websiteSection">
+    <h3>Websites</h3>
+    <div data-automation-id="formField-url">
+      <label for="webAddress-1--url">URL</label>
+      <input type="text" id="webAddress-1--url" data-automation-id="website">
+    </div>
+  </div>
+
+  <div data-automation-id="formField-linkedin">
+    <label for="linkedinQuestion">LinkedIn</label>
+    <input type="text" id="linkedinQuestion" data-automation-id="linkedinQuestion">
+  </div>
+
+  <div data-automation-id="pageFooter">
+    <button type="button" data-automation-id="bottom-navigation-next-button">Save and Continue</button>
+  </div>
+</div>
+</body>
+</html>

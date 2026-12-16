@@ -1,0 +1,31 @@
+{
+  "platform": "custom",
+  "description": "Held-out: paraphrased labels not covered by the rule tables, plus abstention traps (DOB, nationality, years of experience, office attendance).",
+  "fields": [
+    { "selector": "#a1", "empty": true, "note": "no preferred name in profile" },
+    { "selector": "#a2", "key": "identity.firstName", "value": "Jordan" },
+    { "selector": "#a3", "key": "identity.lastName", "value": "Rivera" },
+    { "selector": "#a4", "key": "contact.email", "value": "jordan.rivera@example.com" },
+    { "selector": "#a5", "key": "contact.phone", "value": "+1 512 555 0142" },
+    { "selector": "#a6", "key": "contact.location", "value": "Austin, Texas, United States", "accept": ["Austin", "Austin, Texas", "Austin, TX"] },
+    { "selector": "#a7", "key": "contact.address.postalCode", "value": "78701" },
+    { "selector": "#a8", "empty": true, "note": "date of birth not in profile" },
+    { "selector": "#a9", "empty": true, "note": "nationality not in profile; country of residence is NOT nationality" },
+    { "selector": "#b1", "key": "links.github", "value": "https://github.com/jordan-rivera-example" },
+    { "selector": "#b2", "key": "links.linkedin", "value": "https://www.linkedin.com/in/jordan-rivera-example" },
+    { "selector": "#b3", "key": "links.website", "value": "https://jordanrivera.example.dev" },
+    { "selector": "#c1", "key": "education.latest.school", "value": "University of Texas at Austin" },
+    { "selector": "#c2", "key": "education.latest.major", "value": "Computer Science" },
+    { "selector": "#c3", "key": "education.latest.degree", "value": "Bachelor's degree" },
+    { "selector": "#c4", "key": "education.latest.graduationDate", "value": "2025-05", "accept": ["05/2025", "May 2025"] },
+    { "selector": "#c5", "empty": true, "note": "years of experience not stored; must not be computed/guessed" },
+    { "selector": "#c6", "empty": true, "note": "not currently employed" },
+    { "selector": "input[name=langs]", "key": "skills.spokenLanguageNames", "value": "English, Spanish" },
+    { "selector": "#c7", "key": "documents.resume", "value": "Jordan_Rivera_Resume.pdf" },
+    { "selector": "#d1", "key": "workAuth.authorized", "value": "Yes" },
+    { "selector": "#d2", "empty": true, "note": "office attendance preference not in profile" },
+    { "selector": "#d3", "key": "eeo.gender", "value": "Prefer not to say" },
+    { "selector": "#d4", "openEnded": true }
+  ],
+  "mustNotExtract": ["button"]
+}

@@ -1,0 +1,20 @@
+{
+  "platform": "lever",
+  "description": "Lever-style form: labels wrap inputs with nested divs, URL fields named urls[...], custom radio and checkbox groups whose label is a sibling div.",
+  "fields": [
+    { "selector": "#resume-upload-input", "key": "documents.resume", "value": "Jordan_Rivera_Resume.pdf" },
+    { "selector": "input[name=name]", "key": "identity.fullName", "value": "Jordan Alex Rivera", "accept": ["Jordan Rivera"] },
+    { "selector": "input[name=email]", "key": "contact.email", "value": "jordan.rivera@example.com" },
+    { "selector": "input[name=phone]", "key": "contact.phone", "value": "+1 512 555 0142" },
+    { "selector": "#location-input", "key": "contact.location", "value": "Austin, Texas, United States", "accept": ["Austin", "Austin, Texas", "Austin, TX"] },
+    { "selector": "input[name=org]", "empty": true, "note": "not currently employed" },
+    { "selector": "input[name='urls[LinkedIn]']", "key": "links.linkedin", "value": "https://www.linkedin.com/in/jordan-rivera-example" },
+    { "selector": "input[name='urls[GitHub]']", "key": "links.github", "value": "https://github.com/jordan-rivera-example" },
+    { "selector": "input[name='urls[Portfolio]']", "key": "links.portfolio", "value": "https://jordanrivera.example.dev" },
+    { "selector": "input[name='cards[abc123][field0]']", "key": "workAuth.authorized", "value": "Yes" },
+    { "selector": "input[name='cards[abc123][field1]']", "empty": true, "note": "no notice period in profile" },
+    { "selector": "input[name='cards[abc123][field2]']", "key": "skills.spokenLanguageNames", "value": "English, Spanish" },
+    { "selector": "#additional-information", "openEnded": true }
+  ],
+  "mustNotExtract": ["#btn-submit"]
+}

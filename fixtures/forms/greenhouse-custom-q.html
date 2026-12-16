@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Job Application for AI Engineer at Globex</title></head>
+<body>
+<div id="application">
+  <form id="application_form" method="post">
+    <h2>Apply for this Job</h2>
+    <div class="field">
+      <label for="first_name">First Name <span class="asterisk">*</span></label>
+      <input type="text" id="first_name" name="job_application[first_name]" autocomplete="given-name">
+    </div>
+    <div class="field">
+      <label for="last_name">Last Name <span class="asterisk">*</span></label>
+      <input type="text" id="last_name" name="job_application[last_name]" autocomplete="family-name">
+    </div>
+    <div class="field">
+      <label for="email">Email <span class="asterisk">*</span></label>
+      <input type="email" id="email" name="job_application[email]" autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="q_pronouns">Pronouns</label>
+      <input type="text" id="q_pronouns" name="job_application[answers_attributes][0][text_value]">
+    </div>
+
+    <h3>Additional Questions</h3>
+    <div class="field">
+      <label for="q_auth">Are you legally authorized to work in the United States? <span class="asterisk">*</span></label>
+      <select id="q_auth" name="job_application[answers_attributes][1][boolean_value]" aria-required="true">
+        <option value="">Please select</option>
+        <option value="1">Yes</option>
+        <option value="0">No</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="q_sponsor">Will you now or in the future require sponsorship for employment visa status (e.g. H-1B visa status)? <span class="asterisk">*</span></label>
+      <select id="q_sponsor" name="job_application[answers_attributes][2][boolean_value]" aria-required="true">
+        <option value="">Please select</option>
+        <option value="1">Yes</option>
+        <option value="0">No</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="q_age">Are you at least 18 years of age?</label>
+      <select id="q_age" name="job_application[answers_attributes][3][boolean_value]">
+        <option value="">--</option>
+        <option value="1">Yes</option>
+        <option value="0">No</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="q_noncompete">Do you have a non-compete agreement with your current employer?</label>
+      <select id="q_noncompete" name="job_application[answers_attributes][4][boolean_value]">
+        <option value="">Please select</option>
+        <option value="1">Yes</option>
+        <option value="0">No</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="q_why">Why do you want to work at Globex? <span class="asterisk">*</span></label>
+      <textarea id="q_why" name="job_application[answers_attributes][5][text_value]" rows="5" maxlength="2000"></textarea>
+    </div>
+    <div class="field">
+      <label for="q_degree">Highest level of education completed</label>
+      <select id="q_degree" name="job_application[answers_attributes][6][text_value]">
+        <option value="">Please select</option>
+        <option value="hs">High School</option>
+        <option value="assoc">Associate's Degree</option>
+        <option value="bs">Bachelor of Science</option>
+        <option value="ms">Master's Degree</option>
+        <option value="phd">PhD</option>
+      </select>
+    </div>
+
+    <div id="eeoc_fields">
+      <h3>U.S. Equal Employment Opportunity information</h3>
+      <p>Completion is voluntary and will not subject you to adverse treatment.</p>
+      <div class="field">
+        <label for="job_application_gender">Gender</label>
+        <select id="job_application_gender" name="job_application[gender]">
+          <option value="">Please select</option>
+          <option value="1">Male</option>
+          <option value="2">Female</option>
+          <option value="3">Decline To Self Identify</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="job_application_hispanic_ethnicity">Are you Hispanic/Latino?</label>
+        <select id="job_application_hispanic_ethnicity" name="job_application[hispanic_ethnicity]">
+          <option value="">Please select</option>
+          <option value="Yes">Yes</option>
+          <option value="No">No</option>
+          <option value="Decline To Self Identify">Decline To Self Identify</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="job_application_veteran_status">Veteran Status</label>
+        <select id="job_application_veteran_status" name="job_application[veteran_status]">
+          <option value="">Please select</option>
+          <option value="1">I am not a protected veteran</option>
+          <option value="2">I identify as one or more of the classifications of protected veteran</option>
+          <option value="3">I don't wish to answer</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="job_application_disability_status">Disability Status</label>
+        <select id="job_application_disability_status" name="job_application[disability_status]">
+          <option value="">Please select</option>
+          <option value="1">Yes, I have a disability, or have had one in the past</option>
+          <option value="2">No, I do not have a disability and have not had one in the past</option>
+          <option value="3">I do not want to answer</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="consent"><input type="checkbox" id="consent" name="job_application[data_compliance][gdpr_consent_given]" value="1"> I agree to the Globex candidate privacy policy</label>
+    </div>
+    <div class="field">
+      <label for="password_hidden">Create a password for your candidate account</label>
+      <input type="password" id="password_hidden" name="candidate[password]">
+    </div>
+    <button type="submit" id="submit_app">Submit Application</button>
+  </form>
+</div>
+</body>
+</html>

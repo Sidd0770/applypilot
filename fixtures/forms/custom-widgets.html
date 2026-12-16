@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Apply - Senior ML Engineer - Hooli</title></head>
+<body>
+<!-- Markup modeled on React-select / ARIA 1.2 combobox widgets used by modern ATS front-ends.
+     Options are rendered only after the control is opened, so they are absent from the static DOM. -->
+<main id="root">
+  <h1>Senior ML Engineer</h1>
+  <form class="application" novalidate>
+    <section aria-labelledby="sec-personal">
+      <h2 id="sec-personal">Personal information</h2>
+      <div class="form-field">
+        <span id="lbl-fname" class="field-label">Legal first name *</span>
+        <input type="text" aria-labelledby="lbl-fname" aria-required="true" name="field_9f2c1">
+      </div>
+      <div class="form-field">
+        <span id="lbl-lname" class="field-label">Legal last name *</span>
+        <input type="text" aria-labelledby="lbl-lname" aria-required="true" name="field_1a7d3">
+      </div>
+      <div class="form-field">
+        <input type="text" aria-label="Preferred first name" name="field_77aa0">
+      </div>
+      <div class="form-field">
+        <input type="email" placeholder="Email address" name="field_c0ffe" aria-required="true">
+      </div>
+      <div class="form-field">
+        <input type="tel" placeholder="Phone number" name="field_d00d1" autocomplete="tel">
+      </div>
+      <div class="form-field">
+        <label id="lbl-country" class="select__label">Country of residence</label>
+        <div class="select__control">
+          <div class="select__value-container"><div class="select__placeholder">Select...</div>
+            <input id="react-select-3-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-labelledby="lbl-country" class="select__input" type="text" autocomplete="off" value="">
+          </div>
+          <div class="select__indicators"><span class="select__indicator-separator"></span><div class="select__dropdown-indicator" aria-hidden="true">▾</div></div>
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="zip">Postal code</label>
+        <input type="text" id="zip" name="postal" autocomplete="postal-code">
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-edu">
+      <h2 id="sec-edu">Education</h2>
+      <div class="form-field">
+        <label id="lbl-school">School</label>
+        <div class="select__control">
+          <input id="react-select-5-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-labelledby="lbl-school" class="select__input" type="text" value="">
+        </div>
+      </div>
+      <div class="form-field">
+        <label id="lbl-degree">Degree</label>
+        <div class="select__control">
+          <input id="react-select-6-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-labelledby="lbl-degree" class="select__input" type="text" value="">
+        </div>
+      </div>
+      <div class="form-field">
+        <label id="lbl-discipline">Discipline</label>
+        <div class="select__control">
+          <input id="react-select-7-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-labelledby="lbl-discipline" class="select__input" type="text" value="">
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="gpa">GPA</label>
+        <input type="text" id="gpa" name="gpa" inputmode="decimal">
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-q">
+      <h2 id="sec-q">A few questions</h2>
+      <fieldset class="radio-question">
+        <legend>Are you open to relocating to New York, NY?</legend>
+        <label><input type="radio" name="relocate" value="true"> Yes</label>
+        <label><input type="radio" name="relocate" value="false"> No</label>
+      </fieldset>
+      <fieldset class="radio-question">
+        <legend>Do you now, or will you in the future, need visa sponsorship to work in the U.S.?</legend>
+        <div role="radiogroup">
+          <label><input type="radio" name="sponsorship" value="a"> I will need sponsorship</label>
+          <label><input type="radio" name="sponsorship" value="b"> I will not need sponsorship</label>
+        </div>
+      </fieldset>
+      <div class="form-field">
+        <label for="start">Earliest start date</label>
+        <input type="date" id="start" name="start_date">
+      </div>
+      <div class="form-field" hidden>
+        <label for="ghost">Internal referral code</label>
+        <input type="text" id="ghost" name="referral_code">
+      </div>
+      <div class="form-field">
+        <label for="proud">Tell us about a project you are proud of.</label>
+        <textarea id="proud" name="proud_project" maxlength="1500"></textarea>
+        <div class="help">Max 1500 characters.</div>
+      </div>
+    </section>
+    <div class="cf-turnstile" data-sitekey="fake"><input type="hidden" name="cf-turnstile-response" value=""></div>
+    <button type="submit">Submit application</button>
+  </form>
+</main>
+</body>
+</html>

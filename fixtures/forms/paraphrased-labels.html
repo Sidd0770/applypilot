@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Join Vandelay Industries</title></head>
+<body>
+<!-- Held-out fixture: labels are paraphrased the way smaller companies' custom forms word them.
+     Written to stress the rule matcher (it was NOT tuned on this file) and to contain traps where
+     the correct answer is to leave the field empty. -->
+<form id="join" method="post">
+  <h2>About you</h2>
+  <p><label for="a1">What should we call you?</label><input id="a1" name="a1" type="text"></p>
+  <p><label for="a2">Given name(s)</label><input id="a2" name="a2" type="text" required></p>
+  <p><label for="a3">Family name</label><input id="a3" name="a3" type="text" required></p>
+  <p><label for="a4">Best email to reach you</label><input id="a4" name="a4" type="text" required></p>
+  <p><label for="a5">Mobile number (with country code)</label><input id="a5" name="a5" type="text"></p>
+  <p><label for="a6">Where are you based?</label><input id="a6" name="a6" type="text"></p>
+  <p><label for="a7">Postcode</label><input id="a7" name="a7" type="text"></p>
+  <p><label for="a8">Date of birth</label><input id="a8" name="a8" type="text" placeholder="DD/MM/YYYY"></p>
+  <p><label for="a9">Nationality</label><input id="a9" name="a9" type="text"></p>
+
+  <h2>Online presence</h2>
+  <p><label for="b1">Link to your code (GitHub, GitLab, etc.)</label><input id="b1" name="b1" type="text"></p>
+  <p><label for="b2">Professional networking profile</label><input id="b2" name="b2" type="text"></p>
+  <p><label for="b3">Personal site</label><input id="b3" name="b3" type="text"></p>
+
+  <h2>Background</h2>
+  <p><label for="c1">Alma mater</label><input id="c1" name="c1" type="text"></p>
+  <p><label for="c2">What did you study?</label><input id="c2" name="c2" type="text"></p>
+  <p><label for="c3">Highest qualification</label>
+    <select id="c3" name="c3">
+      <option value="">—</option>
+      <option value="q1">Secondary school</option>
+      <option value="q2">Bachelor's degree</option>
+      <option value="q3">Master's degree</option>
+      <option value="q4">Doctoral degree</option>
+    </select></p>
+  <p><label for="c4">Expected graduation</label><input id="c4" name="c4" type="text"></p>
+  <p><label for="c5">Years of professional experience</label><input id="c5" name="c5" type="number"></p>
+  <p><label for="c6">Your current employer</label><input id="c6" name="c6" type="text"></p>
+  <fieldset>
+    <legend>Languages you're fluent in</legend>
+    <label><input type="checkbox" name="langs" value="en"> English</label>
+    <label><input type="checkbox" name="langs" value="es"> Spanish</label>
+    <label><input type="checkbox" name="langs" value="hi"> Hindi</label>
+  </fieldset>
+  <p><label for="c7">Upload your CV</label><input id="c7" name="c7" type="file"></p>
+
+  <h2>Logistics</h2>
+  <p><label for="d1">Can you legally work in the United States?</label>
+    <select id="d1" name="d1"><option value="">—</option><option>Yes</option><option>No</option></select></p>
+  <p><label for="d2">Are you comfortable working from our office 3 days a week?</label>
+    <select id="d2" name="d2"><option value="">—</option><option>Yes</option><option>No</option></select></p>
+  <p><label for="d3">Gender identity</label>
+    <select id="d3" name="d3"><option value="">—</option><option>Man</option><option>Woman</option><option>Non-binary</option><option>Prefer not to say</option></select></p>
+  <p><label for="d4">Anything else we should know?</label><textarea id="d4" name="d4"></textarea></p>
+  <button type="submit">Send</button>
+</form>
+</body>
+</html>

@@ -1,0 +1,95 @@
+{
+  "identity": { "firstName": "Jordan", "lastName": "Rivera", "middleName": "Alex" },
+  "contact": {
+    "email": "jordan.rivera@example.com",
+    "phone": "+1 512 555 0142",
+    "phoneCountryCode": "+1",
+    "address": {
+      "line1": "1200 Example Ave",
+      "city": "Austin",
+      "state": "Texas",
+      "postalCode": "78701",
+      "country": "United States"
+    }
+  },
+  "links": {
+    "linkedin": "https://www.linkedin.com/in/jordan-rivera-example",
+    "github": "https://github.com/jordan-rivera-example",
+    "portfolio": "https://jordanrivera.example.dev",
+    "other": []
+  },
+  "documents": {
+    "resume": { "id": "doc-resume-1", "filename": "Jordan_Rivera_Resume.pdf", "mime": "application/pdf" }
+  },
+  "headline": "ML engineer focused on applied NLP and evaluation",
+  "education": [
+    {
+      "school": "University of Texas at Austin",
+      "degree": "Bachelor of Science",
+      "major": "Computer Science",
+      "gpa": "3.8",
+      "startDate": "2021-08",
+      "endDate": "2025-05",
+      "coursework": ["Machine Learning", "Natural Language Processing", "Distributed Systems"],
+      "honors": ["Dean's List"]
+    }
+  ],
+  "experience": [
+    {
+      "company": "Lumen Analytics",
+      "title": "Machine Learning Intern",
+      "type": "internship",
+      "location": "Austin, TX",
+      "startDate": "2024-05",
+      "endDate": "2024-08",
+      "current": false,
+      "bullets": [
+        "Built a retrieval-augmented support assistant that cut median ticket handling time by 18%",
+        "Designed an offline eval suite of 1,200 labeled queries to compare embedding models"
+      ],
+      "techStack": ["Python", "PyTorch", "FAISS", "FastAPI"]
+    },
+    {
+      "company": "Northwind Robotics",
+      "title": "Software Engineering Intern",
+      "type": "internship",
+      "location": "Remote",
+      "startDate": "2023-06",
+      "endDate": "2023-08",
+      "current": false,
+      "bullets": ["Shipped a TypeScript telemetry dashboard used by 40 field engineers"],
+      "techStack": ["TypeScript", "React", "PostgreSQL"]
+    }
+  ],
+  "projects": [
+    {
+      "name": "TinyRAG",
+      "role": "Author",
+      "description": "Local-first retrieval QA over personal notes running on a 4 GB GPU",
+      "bullets": ["Quantized 3B model with constrained JSON output", "Recall@5 of 0.82 on a 300-question eval set"],
+      "techStack": ["TypeScript", "Ollama", "SQLite"],
+      "links": ["https://github.com/jordan-rivera-example/tinyrag"],
+      "results": ["Recall@5 0.82"]
+    }
+  ],
+  "skills": {
+    "languages": ["Python", "TypeScript", "SQL"],
+    "frameworks": ["PyTorch", "React", "FastAPI"],
+    "tools": ["Docker", "Git", "Ollama"],
+    "spokenLanguages": [{ "language": "English", "proficiency": "Native" }, { "language": "Spanish", "proficiency": "Professional" }]
+  },
+  "workAuth": { "authorizedToWork": { "United States": true }, "requiresSponsorship": false },
+  "preferences": { "desiredRoles": ["ML Engineer", "AI Engineer"], "earliestStartDate": "2025-07-01", "willingToRelocate": true },
+  "eeo": {
+    "gender": "Decline to self-identify",
+    "race": "Decline to self-identify",
+    "hispanicOrLatino": "Decline to self-identify",
+    "veteranStatus": "I am not a protected veteran",
+    "disabilityStatus": "No, I do not have a disability"
+  },
+  "eligibility": { "over18": true },
+  "answerBank": [
+    { "question": "How did you hear about this job?", "answer": "LinkedIn" },
+    { "question": "Do you have a non-compete agreement?", "answer": "No" }
+  ]
+}

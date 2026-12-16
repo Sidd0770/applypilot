@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Initech - Applied AI Engineer</title></head>
+<body>
+<div class="content-wrapper">
+  <div class="section page-centered posting-header"><h2>Applied AI Engineer</h2></div>
+  <div class="section page-centered" data-qa="job-description">
+    <p>We are hiring an Applied AI Engineer to build LLM features with rigorous evaluation.</p>
+  </div>
+  <form id="application-form" method="POST" enctype="multipart/form-data">
+    <div class="section page-centered application-form">
+      <h4>Submit your application</h4>
+      <ul>
+        <li class="application-question resume">
+          <label>
+            <div class="application-label">Resume/CV<span class="required">✱</span></div>
+            <div class="application-field">
+              <input type="file" name="resume" id="resume-upload-input" class="application-file-input" required>
+            </div>
+          </label>
+        </li>
+        <li class="application-question">
+          <label>
+            <div class="application-label">Full name<span class="required">✱</span></div>
+            <div class="application-field"><input type="text" name="name" required data-qa="name-input"></div>
+          </label>
+        </li>
+        <li class="application-question">
+          <label>
+            <div class="application-label">Email<span class="required">✱</span></div>
+            <div class="application-field"><input type="email" name="email" required data-qa="email-input"></div>
+          </label>
+        </li>
+        <li class="application-question">
+          <label>
+            <div class="application-label">Phone</div>
+            <div class="application-field"><input type="text" name="phone" data-qa="phone-input"></div>
+          </label>
+        </li>
+        <li class="application-question">
+          <label>
+            <div class="application-label">Current location</div>
+            <div class="application-field"><input type="text" name="location" id="location-input" data-qa="location-input"></div>
+          </label>
+        </li>
+        <li class="application-question">
+          <label>
+            <div class="application-label">Current company</div>
+            <div class="application-field"><input type="text" name="org" data-qa="org-input"></div>
+          </label>
+        </li>
+      </ul>
+    </div>
+    <div class="section page-centered application-form">
+      <h4>Links</h4>
+      <ul>
+        <li class="application-question">
+          <label><div class="application-label">LinkedIn URL</div>
+          <div class="application-field"><input type="text" name="urls[LinkedIn]"></div></label>
+        </li>
+        <li class="application-question">
+          <label><div class="application-label">GitHub URL</div>
+          <div class="application-field"><input type="text" name="urls[GitHub]"></div></label>
+        </li>
+        <li class="application-question">
+          <label><div class="application-label">Portfolio URL</div>
+          <div class="application-field"><input type="text" name="urls[Portfolio]"></div></label>
+        </li>
+      </ul>
+    </div>
+    <div class="section page-centered application-form">
+      <h4>Additional questions</h4>
+      <ul>
+        <li class="application-question custom-question">
+          <div class="application-label">Are you authorized to work in the US?<span class="required">✱</span></div>
+          <div class="application-field">
+            <ul data-qa="multiple-choice">
+              <li><label><input type="radio" name="cards[abc123][field0]" value="Yes" required><span class="application-answer-alternative">Yes</span></label></li>
+              <li><label><input type="radio" name="cards[abc123][field0]" value="No" required><span class="application-answer-alternative">No</span></label></li>
+            </ul>
+          </div>
+        </li>
+        <li class="application-question custom-question">
+          <div class="application-label">What is your notice period?</div>
+          <div class="application-field"><input type="text" name="cards[abc123][field1]"></div>
+        </li>
+        <li class="application-question custom-question">
+          <div class="application-label">Which languages do you speak?</div>
+          <div class="application-field">
+            <ul data-qa="checkboxes">
+              <li><label><input type="checkbox" name="cards[abc123][field2]" value="English"><span>English</span></label></li>
+              <li><label><input type="checkbox" name="cards[abc123][field2]" value="Spanish"><span>Spanish</span></label></li>
+              <li><label><input type="checkbox" name="cards[abc123][field2]" value="French"><span>French</span></label></li>
+            </ul>
+          </div>
+        </li>
+      </ul>
+    </div>
+    <div class="section page-centered application-form">
+      <h4>Additional information</h4>
+      <textarea name="comments" id="additional-information" placeholder="Add a cover letter or anything else you want to share."></textarea>
+    </div>
+    <div class="section page-centered last-section-apply">
+      <button type="submit" class="template-btn-submit" id="btn-submit">Submit application</button>
+    </div>
+  </form>
+</div>
+</body>
+</html>

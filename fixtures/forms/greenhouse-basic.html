@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Job Application for Machine Learning Engineer at Acme AI</title>
+</head>
+<body>
+<div id="app_body">
+  <div id="header"><h1 class="app-title">Machine Learning Engineer</h1><div class="company-name">at Acme AI</div></div>
+  <div id="content">
+    <p>Acme AI builds evaluation infrastructure for language models. You will design retrieval pipelines and offline evals.</p>
+  </div>
+  <div id="application">
+    <form id="application_form" action="/jobs/123/applications" method="post" enctype="multipart/form-data">
+      <input type="hidden" name="utf8" value="✓">
+      <input type="hidden" name="authenticity_token" value="abc123">
+      <h2>Apply for this Job</h2>
+      <div id="main_fields">
+        <div class="field">
+          <label for="first_name">First Name <span class="asterisk">*</span></label>
+          <input type="text" id="first_name" name="job_application[first_name]" aria-required="true" maxlength="255">
+        </div>
+        <div class="field">
+          <label for="last_name">Last Name <span class="asterisk">*</span></label>
+          <input type="text" id="last_name" name="job_application[last_name]" aria-required="true" maxlength="255">
+        </div>
+        <div class="field">
+          <label for="email">Email <span class="asterisk">*</span></label>
+          <input type="text" id="email" name="job_application[email]" aria-required="true">
+        </div>
+        <div class="field">
+          <label for="phone">Phone</label>
+          <input type="text" id="phone" name="job_application[phone]">
+        </div>
+        <div class="field">
+          <label for="job_application_location">Location (City) <span class="asterisk">*</span></label>
+          <input type="text" id="job_application_location" name="job_application[location]" autocomplete="off" placeholder="Start typing...">
+        </div>
+        <div class="field" id="resume_fieldset">
+          <label for="resume_file">Resume/CV <span class="asterisk">*</span></label>
+          <input type="file" id="resume_file" name="job_application[resume]" accept=".pdf,.doc,.docx,.txt,.rtf" required>
+        </div>
+        <div class="field" id="cover_letter_fieldset">
+          <label for="cover_letter_file">Cover Letter</label>
+          <input type="file" id="cover_letter_file" name="job_application[cover_letter]" accept=".pdf,.doc,.docx,.txt,.rtf">
+        </div>
+      </div>
+      <div id="custom_fields">
+        <div class="field">
+          <label for="job_application_answers_attributes_0_text_value">LinkedIn Profile</label>
+          <input type="text" id="job_application_answers_attributes_0_text_value" name="job_application[answers_attributes][0][text_value]">
+        </div>
+        <div class="field">
+          <label for="job_application_answers_attributes_1_text_value">Website</label>
+          <input type="text" id="job_application_answers_attributes_1_text_value" name="job_application[answers_attributes][1][text_value]">
+        </div>
+        <div class="field">
+          <label for="job_application_answers_attributes_2_text_value">GitHub</label>
+          <input type="text" id="job_application_answers_attributes_2_text_value" name="job_application[answers_attributes][2][text_value]">
+        </div>
+        <div class="field">
+          <label for="job_application_answers_attributes_3_text_value">How did you hear about this job? <span class="asterisk">*</span></label>
+          <input type="text" id="job_application_answers_attributes_3_text_value" name="job_application[answers_attributes][3][text_value]" aria-required="true">
+        </div>
+        <div class="field">
+          <label for="job_application_answers_attributes_4_text_value">What are your salary expectations?</label>
+          <input type="text" id="job_application_answers_attributes_4_text_value" name="job_application[answers_attributes][4][text_value]">
+        </div>
+        <div class="field">
+          <label for="job_application_answers_attributes_5_text_value">Current Company</label>
+          <input type="text" id="job_application_answers_attributes_5_text_value" name="job_application[answers_attributes][5][text_value]">
+        </div>
+      </div>
+      <div class="g-recaptcha" data-sitekey="fake">
+        <textarea id="g-recaptcha-response" name="g-recaptcha-response" class="g-recaptcha-response" style="display: none;"></textarea>
+      </div>
+      <div id="submit_buttons">
+        <input type="button" id="submit_app" value="Submit Application">
+      </div>
+    </form>
+  </div>
+</div>
+</body>
+</html>
