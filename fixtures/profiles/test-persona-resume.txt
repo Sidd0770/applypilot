@@ -1,0 +1,29 @@
+JORDAN ALEX RIVERA
+Austin, TX · +1 512 555 0142 · jordan.rivera@example.com
+linkedin.com/in/jordan-rivera-example · github.com/jordan-rivera-example · jordanrivera.example.dev
+
+ML engineer focused on applied NLP and evaluation
+
+EDUCATION
+University of Texas at Austin — Bachelor of Science, Computer Science          Aug 2021 – May 2025
+GPA: 3.8/4.0 · Dean's List
+Coursework: Machine Learning, Natural Language Processing, Distributed Systems
+
+EXPERIENCE
+Lumen Analytics — Machine Learning Intern                          Austin, TX · May 2024 – Aug 2024
+- Built a retrieval-augmented support assistant that cut median ticket handling time by 18%
+- Designed an offline eval suite of 1,200 labeled queries to compare embedding models
+- Python, PyTorch, FAISS, FastAPI
+
+Northwind Robotics — Software Engineering Intern                       Remote · Jun 2023 – Aug 2023
+- Shipped a TypeScript telemetry dashboard used by 40 field engineers
+- TypeScript, React, PostgreSQL
+
+PROJECTS
+TinyRAG — github.com/jordan-rivera-example/tinyrag
+- Local-first retrieval QA over personal notes running on a 4 GB GPU
+- Quantized 3B model with constrained JSON output; Recall@5 of 0.82 on a 300-question eval set
+
+SKILLS
+Languages: Python, TypeScript, SQL · Frameworks: PyTorch, React, FastAPI · Tools: Docker, Git, Ollama
+Spoken: English (native), Spanish (professional)

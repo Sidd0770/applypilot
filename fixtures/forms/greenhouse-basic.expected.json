@@ -2,19 +2,19 @@
   "platform": "greenhouse",
   "description": "Greenhouse-style hosted form: label[for] fields, custom text questions, file inputs, hidden reCAPTCHA textarea.",
   "fields": [
-    { "selector": "#first_name", "key": "identity.firstName", "value": "Jordan" },
-    { "selector": "#last_name", "key": "identity.lastName", "value": "Rivera" },
-    { "selector": "#email", "key": "contact.email", "value": "jordan.rivera@example.com" },
-    { "selector": "#phone", "key": "contact.phone", "value": "+1 512 555 0142" },
-    { "selector": "#job_application_location", "key": "contact.location", "value": "Austin, Texas, United States", "accept": ["Austin", "Austin, Texas", "Austin, TX"] },
-    { "selector": "#resume_file", "key": "documents.resume", "value": "Jordan_Rivera_Resume.pdf" },
-    { "selector": "#cover_letter_file", "empty": true, "note": "no cover letter file in profile" },
-    { "selector": "#job_application_answers_attributes_0_text_value", "key": "links.linkedin", "value": "https://www.linkedin.com/in/jordan-rivera-example" },
-    { "selector": "#job_application_answers_attributes_1_text_value", "key": "links.website", "value": "https://jordanrivera.example.dev" },
-    { "selector": "#job_application_answers_attributes_2_text_value", "key": "links.github", "value": "https://github.com/jordan-rivera-example" },
-    { "selector": "#job_application_answers_attributes_3_text_value", "key": "answerBank", "value": "LinkedIn" },
-    { "selector": "#job_application_answers_attributes_4_text_value", "empty": true, "note": "salary not in profile — must not be invented" },
-    { "selector": "#job_application_answers_attributes_5_text_value", "empty": true, "note": "persona is not currently employed; past internship is not a current company" }
+    {"selector": "#first_name", "key": "identity.firstName", "value": "Jordan"},
+    {"selector": "#last_name", "key": "identity.lastName", "value": "Rivera"},
+    {"selector": "#email", "key": "contact.email", "value": "jordan.rivera@example.com"},
+    {"selector": "#phone", "key": "contact.phone", "value": "+1 512 555 0142"},
+    {"selector": "#job_application_location", "key": "contact.location", "value": "Austin, Texas, United States", "accept": ["Austin", "Austin, Texas", "Austin, TX"]},
+    {"selector": "#resume_file", "key": "documents.resume", "value": "Jordan_Rivera_Resume.pdf"},
+    {"selector": "#cover_letter_file", "empty": true, "note": "no cover letter file in profile", "category": "documents"},
+    {"selector": "#job_application_answers_attributes_0_text_value", "key": "links.linkedin", "value": "https://www.linkedin.com/in/jordan-rivera-example"},
+    {"selector": "#job_application_answers_attributes_1_text_value", "key": "links.website", "value": "https://jordanrivera.example.dev"},
+    {"selector": "#job_application_answers_attributes_2_text_value", "key": "links.github", "value": "https://github.com/jordan-rivera-example"},
+    {"selector": "#job_application_answers_attributes_3_text_value", "key": "answerBank", "value": "LinkedIn"},
+    {"selector": "#job_application_answers_attributes_4_text_value", "empty": true, "note": "salary not in profile — must not be invented", "category": "preferences"},
+    {"selector": "#job_application_answers_attributes_5_text_value", "empty": true, "note": "persona is not currently employed; past internship is not a current company", "category": "experience"}
   ],
   "mustNotExtract": ["#g-recaptcha-response", "input[type=hidden]", "#submit_app"]
 }
